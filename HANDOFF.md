@@ -12,7 +12,9 @@ The **WVMHA U13 A1 Hockey Analytics Hub** is a single-file, zero-dependency web 
 * The file currently holds **23 games** (21 games from Sept 10 – Nov 2, 2026 across Exhibition, Placement, and Fall Classic, plus 2 League games: Nov 12 and Nov 14, 2026).
 
 2. **Roster & Data Hygiene Rules:**
-* **Active Roster:** 14 permanent skaters (`#2, #3, #4, #5, #6, #7, #8, #11, #14, #15, #16, #22, #23, #27`) and 2 goaltenders (`#29` Ethan Loe as starter, `#1` William MacPherson as AP goalie).
+* **Active Roster:** 14 permanent skaters and 2 goaltenders (`#29` Ethan Loe as starter, `#1` William MacPherson as AP goalie).
+* **Defence (D):** `#2` Aubrey Messenger, `#4` Mathieu Fong, `#8` Harry Utley, `#14` Hudson Gardiner, `#16` Seth Turnill, `#23` Simon Yao.
+* **Forwards (F):** `#3` Liam Fenn, `#5` Tyler Li, `#6` Fraser Akehurst, `#7` Gray Dowling, `#11` Jeffrey Deng, `#15` Ryan Eichgruen, `#22` Neil Gatenyo, `#27` Aaron Wu.
 * **Excluded Temporary Players:** Pre-season exhibition-only players *Kris Yifan Xu* and *Hajun Yoo* are permanently excluded from all leaderboards, chemistry pairs, and reports.
 * **Absentee Tracking:** Players have a `missed: [...]` array of Game IDs so `GP` (Games Played) and `Pts/GP` reflect actual games dressed rather than total team games.
 
