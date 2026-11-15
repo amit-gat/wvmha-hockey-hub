@@ -64,6 +64,20 @@ On load, and whenever the Competition filter changes, `renderAll()` redraws the 
 
 Add a completed game by inserting another object in date order. Leave existing objects unchanged.
 
+### Update checklist
+
+Each new game is verified against its Spordle PDF before it is added:
+
+* Score
+* Goals, with assists and PP/SH/EN
+* Opponent goals by period
+* Penalties
+* Starting goalie
+* ENGA
+* Every rostered skater who was not dressed is added to that player's `missed` list
+
+All tables are derived from the game list.
+
 ### Game object schema (unchanged)
 
 ```json

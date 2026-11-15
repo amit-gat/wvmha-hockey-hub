@@ -280,7 +280,7 @@
       3:  { num: 3,  name: 'Liam Fenn', pos: 'F', missed: ['U13E1294', 'U13Q1628'] },
       4:  { num: 4,  name: 'Mathieu Fong', pos: 'F' },
       5:  { num: 5,  name: 'Tyler Li', pos: 'F' },
-      6:  { num: 6,  name: 'Fraser Akehurst', pos: 'F', missed: ['U13Q1630'] },
+      6:  { num: 6,  name: 'Fraser Akehurst', pos: 'F', missed: ['U13Q1630', 'U13L1604'] },
       7:  { num: 7,  name: 'Gray Dowling', pos: 'F' },
       8:  { num: 8,  name: 'Harry Utley', pos: 'F', missed: ['U13E1252', 'U13T1029', 'U13Q1628'] },
       11: { num: 11, name: 'Jeffrey Deng', pos: 'F', missed: ['U13E1252'] },
@@ -321,7 +321,7 @@
         goals: [],
         pens: [P(3,4,'Body-Checking',2,'00:00')] },
       { id: 'U13E1294', date: '2026-10-01', time: '6:45 PM', comp: 'Exhibition', opp: 'North Shore Winter Club (1) U13 A2 Tier 2', venue: 'West Vancouver Ice Arena', ha: 'Home', gf: 6, ga: 1, res: 'W', goalie: 29, enGA: 0, oppPer: [1,0,0],
-        goals: [G(1,'02:13',22,16,11,'PP'), G(2,'12:29',22), G(2,'07:54',15,23), G(3,'12:58',11,14), G(3,'08:03',15), G(3,'07:35',15,5)],
+        goals: [G(1,'02:13',22,11,16,'PP'), G(2,'12:29',22), G(2,'07:54',15,23), G(3,'12:58',11,14), G(3,'08:03',15), G(3,'07:35',15,5)],
         pens: [P(1,14,'Tripping',2,'01:03'), P(2,7,'Body-Checking',2,'05:02')] },
       { id: 'U13Q1606', date: '2026-10-05', time: '6:00 PM', comp: 'Placement', opp: 'Ridge Meadows MHA (1) U13 A2 Tier 2 Rustlers', venue: 'Pitt Meadows Arena - Jeep Blue', ha: 'Away', gf: 3, ga: 2, res: 'W', goalie: 29, enGA: 0, oppPer: [0,1,1],
         goals: [G(2,'09:43',3), G(2,'09:00',22), G(2,'00:56',15)],
@@ -346,7 +346,7 @@
         pens: [P(2,23,'Boarding',2,'13:34')] },
       { id: 'U13T1038', date: '2026-10-12', time: '12:30 PM', comp: 'Fall Classic', opp: 'Langley MHA (1) U13 A2 Tier 2 Eagles', venue: 'Poirier Complex 2', ha: 'Away', gf: 1, ga: 3, res: 'L', goalie: 1, enGA: 0, oppPer: [1,1,1],
         goals: [G(1,'02:59',7,6)],
-        pens: [P(2,23,'Unsportsmanlike',2,'11:28'), P(2,4,'Head Contact (2/4)',2,'07:22'), P(2,4,'Head Contact (4/4)',2,'05:22'), P(2,23,'Cross-Checking',2,'04:36'), P(3,4,'Tripping',2,'02:59')] },
+        pens: [P(2,23,'Unsportsmanlike Conduct',2,'11:28'), P(2,4,'Head Contact (2/4)',2,'07:22'), P(2,4,'Head Contact (4/4)',2,'05:22'), P(2,23,'Cross-Checking',2,'04:36'), P(3,4,'Tripping',2,'02:59')] },
       { id: 'U13Q1609', date: '2026-10-14', time: '6:45 PM', comp: 'Placement', opp: 'Burnaby Winter Club (1) U13 A2 Tier 2', venue: 'Burnaby Winter Club Main', ha: 'Away', gf: 1, ga: 5, res: 'L', goalie: 29, enGA: 0, oppPer: [0,3,2],
         goals: [G(2,'06:13',22)],
         pens: [P(2,23,'Body-Checking',2,'11:51')] },
@@ -407,10 +407,11 @@
           infs: {}, logs: []
         };
       });
-      const goalies = {
-        29: { num: 29, name: 'Ethan Loe', gp: 0, w: 0, l: 0, t: 0, ga: 0, so: 0 },
-        1:  { num: 1,  name: 'William MacPherson', gp: 0, w: 0, l: 0, t: 0, ga: 0, so: 0 }
-      };
+      const goalies = {};
+      Object.keys(GOALIES).forEach(function(k) {
+        const g = GOALIES[k];
+        goalies[g.num] = { num: g.num, name: g.name, gp: 0, w: 0, l: 0, t: 0, ga: 0, so: 0 };
+      });
       const pairs = {};
 
       games.forEach(function(gm) {
@@ -509,7 +510,9 @@
           const mins = Number(pn.min || 2);
           pim += mins;
           const cleanInf = String(pn.inf || 'Minor').replace(/\s*\(\d+\/\d+\)/, '');
-          teamInfs[cleanInf] = (teamInfs[cleanInf] || 0) + 1;
+          if (!teamInfs[cleanInf]) teamInfs[cleanInf] = { count: 0, mins: 0 };
+          teamInfs[cleanInf].count++;
+          teamInfs[cleanInf].mins += mins;
 
           if (players[pn.num]) {
             const p = players[pn.num];
@@ -701,18 +704,19 @@
           '<div class="p-2 rounded-lg bg-slate-900 border border-slate-800"><div class="text-purple-300 font-extrabold text-sm">' + stats.shG + ' (' + shPct + '%)</div><div class="text-[11px] text-slate-400">Short-Handed</div></div>' +
         '</div>';
 
-      const infEntries = Object.entries(stats.teamInfs).sort(function(a, b) { return b[1] - a[1]; }).slice(0, 6);
-      const maxInf = Math.max(1, infEntries[0] ? infEntries[0][1] : 1);
+      const infEntries = Object.entries(stats.teamInfs).sort(function(a, b) { return b[1].count - a[1].count; }).slice(0, 6);
+      const maxInf = Math.max(1, infEntries[0] ? infEntries[0][1].count : 1);
       document.getElementById('infractionChartBox').innerHTML = infEntries.map(function(entry) {
         const name = entry[0];
-        const cnt = entry[1];
+        const cnt = entry[1].count;
+        const mins = entry[1].mins;
         const pct = Math.round((cnt / maxInf) * 100);
         return '<div class="flex items-center gap-2 text-xs">' +
           '<span class="w-32 text-slate-300 truncate font-medium">' + name + '</span>' +
           '<div class="flex-1 bg-slate-800/80 rounded-full h-2.5 overflow-hidden">' +
             '<div class="bg-rose-500/85 h-2.5 rounded-full" style="width:' + pct + '%"></div>' +
           '</div>' +
-          '<span class="w-16 text-right font-bold text-rose-300">' + cnt + ' (' + (cnt * 2) + 'm)</span>' +
+          '<span class="w-16 text-right font-bold text-rose-300">' + cnt + ' (' + mins + 'm)</span>' +
         '</div>';
       }).join('');
 
@@ -763,8 +767,18 @@
         '</div>';
       }).join('');
 
-      const topPairs = Object.entries(stats.pairs).sort(function(a, b) { return b[1] - a[1]; }).slice(0, 5);
-      document.getElementById('chemistryList').innerHTML = topPairs.map(function(entry) {
+      const topPairs = Object.entries(stats.pairs).sort(function(a, b) {
+        if (b[1] !== a[1]) return b[1] - a[1];
+        const ap = a[0].split('->');
+        const bp = b[0].split('->');
+        const aAssist = Number(ap[0]);
+        const bAssist = Number(bp[0]);
+        if (aAssist !== bAssist) return aAssist - bAssist;
+        return Number(ap[1]) - Number(bp[1]);
+      });
+      const pairCutoff = topPairs.length >= 5 ? topPairs[4][1] : 0;
+      const shownPairs = topPairs.filter(function(entry) { return entry[1] >= pairCutoff; });
+      document.getElementById('chemistryList').innerHTML = shownPairs.map(function(entry) {
         const parts = entry[0].split('->');
         const a = Number(parts[0]);
         const s = Number(parts[1]);
