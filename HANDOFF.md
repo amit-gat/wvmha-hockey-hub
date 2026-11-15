@@ -6,11 +6,10 @@ The **WVMHA U13 A1 Hockey Analytics Hub** is a single-file, zero-dependency web 
 
 ### Key Milestones & Design Decisions Completed
 
-1. **Automated Weekly Data Pipeline (`wvmha-spordle-weekly-stats` skill):**
-* Official Spordle PDF game sheets are parsed weekly for completed games.
-* Each game is converted into a compact, single-line JSON object and automatically appended to **Column A (`Game_JSON`)** of the **`Games_DB`** tab in the **`WVMHA U13 A1 Stats Database`** Google Sheet (with duplicate-ID checks before appending).
-* Columns **B through H** in the Google Sheet use `REGEXEXTRACT` formulas (`B2:H50`) to automatically extract human-readable summary fields (`Game_ID`, `Date`, `Competition`, `Opponent`, `Home_Away`, `Score_WV_Opp`, `Result`) whenever a new JSON row is added to Column A.
-* The Google Sheet currently holds **23 games** (21 baseline games from Sept 10 – Nov 2, 2026 across Exhibition, Placement, and Fall Classic, plus 2 League games from Nov 12 and Nov 14, 2026 that auto-sync into the app on load).
+1. **Games live in `index.html` (Google Sheet retired):**
+* Each game is one object in the `BASELINE_GAMES` array. The object schema is unchanged.
+* The Google Sheet (`WVMHA U13 A1 Stats Database` / `Games_DB`, including the gviz JSONP sync) is retired. Add a game by editing that array in date order.
+* The file currently holds **23 games** (21 games from Sept 10 – Nov 2, 2026 across Exhibition, Placement, and Fall Classic, plus 2 League games: Nov 12 and Nov 14, 2026).
 
 2. **Roster & Data Hygiene Rules:**
 * **Active Roster:** 14 permanent skaters (`#2, #3, #4, #5, #6, #7, #8, #11, #14, #15, #16, #22, #23, #27`) and 2 goaltenders (`#29` Ethan Loe as starter, `#1` William MacPherson as AP goalie).
@@ -36,7 +35,7 @@ The **WVMHA U13 A1 Hockey Analytics Hub** is a single-file, zero-dependency web 
 
 ## 2. What the Web App Does
 
-All statistical aggregation happens client-side inside `computeStats(games)` whenever the page loads, finishes syncing from Google Sheets, or changes the **Competition** filter:
+All statistical aggregation happens client-side inside `computeStats(games)` whenever the page loads or the **Competition** filter changes:
 
 * **KPI Summary Grid (6 Cards):** Record (`W-L-T` & `GP`), Goals For (`GF` & `GF/Game`), Goals Against (`GA` & `GA/Game`), Goal Differential (highlighting 2nd-period differential), Special Teams (`PP` / `SH` / `EV` goals), and Penalty Minutes (`PIM` & `PIM/Game`).
 * **Tab 1 — Overview & Trends:**
@@ -57,25 +56,15 @@ All statistical aggregation happens client-side inside `computeStats(games)` whe
 
 ---
 
-## 3. How the Google Sheets Sync Works (Architecture for Grokbot)
+## 3. Where Games Live (Sheet Retired)
 
-### Why JSONP `<script>` Injection Is Used
+Games are stored directly in `index.html`, one object per game, in the `BASELINE_GAMES` array. `GAMES` is a copy of that list. The Google Sheet is retired; nothing is fetched on load.
 
-Google Sites hosts custom HTML inside a triple-nested sandboxed `<iframe>` (`googleusercontent.com` with an opaque `null` origin). Standard `fetch()` or `XMLHttpRequest` calls to Google Sheets fail due to browser CORS restrictions on `null` origins, and `localStorage` / `window.alert()` are blocked inside the sandbox.
+On load, and whenever the Competition filter changes, `renderAll()` redraws the page and sets `#syncBadge` to `<N> Games`, where `N` is `GAMES.length`.
 
-To achieve **CORS-proof live persistence** with zero backend server:
+Add a completed game by inserting another object in date order. Leave existing objects unchanged.
 
-1. The Google Sheet (`WVMHA U13 A1 Stats Database`, tab `Games_DB`) is shared with **"Anyone with the link can view"**.
-2. On page load, `syncFromGoogleSheet()` dynamically appends a `<script>` tag to `document.body` targeting Google's Visualization (`gviz/tq`) JSONP endpoint:
-```text
-https://docs.google.com/spreadsheets/d/{GOOGLE_SHEET_ID}/gviz/tq?tqx=responseHandler:__handleSheetJsonp&sheet=Games_DB&tq=SELECT%20A&_cb={timestamp}
-
-```
-
-3. Google Sheets responds with executable JavaScript calling `window.__handleSheetJsonp(response)`.
-4. `__handleSheetJsonp` loops through `response.table.rows`, reads every non-empty string in Column A (`row.c[0].v`) starting with `{`, parses it with `JSON.parse()`, merges it into `GAMES` via a `Map` keyed by `game.id` (overwriting/appending cleanly without duplicates), sorts chronologically by `date`, updates `#syncBadge` to `XX Games Synced`, and calls `renderAll()`.
-
-### Game JSON Schema (Stored One Per Row in `Games_DB` Column A)
+### Game object schema (unchanged)
 
 ```json
 {

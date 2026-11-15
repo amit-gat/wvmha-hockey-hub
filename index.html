@@ -30,7 +30,7 @@
       <div>
         <div class="flex flex-wrap items-center gap-2 mb-1.5">
           <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold uppercase tracking-wider bg-blue-500/20 text-blue-300 border border-blue-500/30">PCAHA 2026–27 Season</span>
-          <span id="syncBadge" class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">21 Games Loaded</span>
+          <span id="syncBadge" class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30"></span>
         </div>
         <h1 class="text-xl sm:text-2xl md:text-3xl font-extrabold tracking-tight text-white">West Vancouver MHA U13 A1 Tier 3</h1>
       </div>
@@ -274,10 +274,6 @@
   </div>
 
   <script>
-    // Automatic connection to the shared Google Sheet database (Games_DB tab)
-    const GOOGLE_SHEET_ID = atob('MWhYVWNpdjlaS2tyMFM3UE5pZThDMmRlVVlib2VBUlVROXYxejBtWUdmV0U=');
-    const GOOGLE_SHEET_TAB = 'Games_DB';
-
     // Active Roster (Excludes Kris Yifan Xu and Hajun Yoo)
     const ROSTER = {
       2:  { num: 2,  name: 'Aubrey Messenger', pos: 'F' },
@@ -304,7 +300,7 @@
     function G(per, time, sc, a1, a2, type) { return { per: per, time: time, sc: sc, a1: a1 || null, a2: a2 || null, type: type || 'EV' }; }
     function P(per, num, inf, min, time) { return { per: per, num: num, inf: inf, min: min || 2, time: time }; }
 
-    // 21 Verified Baseline Games (Sept 10 – Nov 2, 2026) — additional games auto-merge from Google Sheet
+    // Games stored in this file, one object per game (Sept 10 – Nov 14, 2026). Add games by editing this list.
     const BASELINE_GAMES = [
       { id: 'U13E1226', date: '2026-09-10', time: '6:45 PM', comp: 'Exhibition', opp: 'North Vancouver MHA (1) U13 A2 Tier 2', venue: 'West Vancouver Ice Arena', ha: 'Home', gf: 4, ga: 2, res: 'W', goalie: 29, enGA: 0, oppPer: [2,0,0],
         goals: [G(1,'10:02',27), G(2,'17:45',27,23), G(2,'13:24',22,23), G(2,'02:49',15)],
@@ -368,66 +364,18 @@
         pens: [P(1,15,'Cross-Checking',2,'12:18'), P(1,22,'Boarding',2,'01:56'), P(3,7,'Interference',2,'02:49')] },
       { id: 'U13Q1625', date: '2026-11-02', time: '7:30 PM', comp: 'Placement', opp: 'Cloverdale MHA (1) U13 A2 Tier 2', venue: 'Cloverdale Sport & Ice Complex - 2-Red', ha: 'Away', gf: 2, ga: 4, res: 'L', goalie: 29, enGA: 0, oppPer: [0,2,2],
         goals: [G(2,'16:44',22,6), G(2,'01:05',22,11)],
-        pens: [P(2,2,'Tripping',2,'19:49'), P(2,14,'Slashing',2,'14:41'), P(2,22,'Boarding',2,'14:39'), P(2,14,'Tripping',2,'09:42'), P(3,6,'Tripping',2,'02:48'), P(3,23,'Body-Checking',2,'00:01')] }
+        pens: [P(2,2,'Tripping',2,'19:49'), P(2,14,'Slashing',2,'14:41'), P(2,22,'Boarding',2,'14:39'), P(2,14,'Tripping',2,'09:42'), P(3,6,'Tripping',2,'02:48'), P(3,23,'Body-Checking',2,'00:01')] },
+      { id: 'U13L1600', date: '2026-11-12', time: '6:45 PM', comp: 'League', opp: 'North Vancouver MHA (1) U13 A1 Tier 1', venue: 'West Vancouver Ice Arena', ha: 'Home', gf: 0, ga: 8, res: 'L', goalie: 29, enGA: 0, oppPer: [2,4,2],
+        goals: [],
+        pens: [P(2,7,'Tripping',2,'14:31'), P(2,5,'Hooking',2,'08:50'), P(3,27,'Tripping',2,'09:13')] },
+      { id: 'U13L1604', date: '2026-11-14', time: '4:45 PM', comp: 'League', opp: 'Port Coquitlam MHA (2) U13 A1 Tier 2', venue: 'Port Coquitlam Community Centre - Arena 1 - Jon Baillie', ha: 'Away', gf: 3, ga: 3, res: 'T', goalie: 29, enGA: 0, oppPer: [2,1,0],
+        goals: [G(1,'02:00',2,22,8), G(2,'06:36',22,3,4), G(2,'02:00',3,8,4)],
+        pens: [P(2,14,'Tripping',2,'09:34'), P(3,23,'Hooking',2,'17:00'), P(3,7,'Interference',2,'15:07')] }
     ];
 
     let GAMES = BASELINE_GAMES.slice();
     let expandedPlayerNum = null;
     let expandedGameId = null;
-
-    function mergeGameObjects(incomingList) {
-      const map = new Map();
-      GAMES.forEach(function(g) { if (g && g.id) map.set(String(g.id).trim(), g); });
-      incomingList.forEach(function(g) {
-        if (g && g.id) map.set(String(g.id).trim(), g);
-      });
-      GAMES = Array.from(map.values()).sort(function(a, b) {
-        return String(a.date).localeCompare(String(b.date));
-      });
-    }
-
-    // Automatic CORS-proof JSONP loader on every page load
-    window.__handleSheetJsonp = function(response) {
-      const badge = document.getElementById('syncBadge');
-      try {
-        if (!response || !response.table || !response.table.rows) return;
-        const parsedGames = [];
-        response.table.rows.forEach(function(row) {
-          if (!row || !row.c || !row.c[0] || !row.c[0].v) return;
-          const rawCell = String(row.c[0].v).trim();
-          if (rawCell.charAt(0) === '{') {
-            try {
-              const obj = JSON.parse(rawCell);
-              if (obj && obj.id) parsedGames.push(obj);
-            } catch (e) {}
-          }
-        });
-        if (parsedGames.length > 0) {
-          mergeGameObjects(parsedGames);
-          renderAll();
-          badge.textContent = GAMES.length + ' Games Synced';
-        }
-      } catch (err) {
-        badge.textContent = GAMES.length + ' Games Loaded';
-      }
-    };
-
-    function syncFromGoogleSheet() {
-      try {
-        const oldScript = document.getElementById('gvizJsonpScript');
-        if (oldScript) oldScript.remove();
-        const script = document.createElement('script');
-        script.id = 'gvizJsonpScript';
-        script.src = 'https://docs.google.com/spreadsheets/d/' + GOOGLE_SHEET_ID +
-          '/gviz/tq?tqx=responseHandler:__handleSheetJsonp&sheet=' +
-          encodeURIComponent(GOOGLE_SHEET_TAB) + '&tq=' + encodeURIComponent('SELECT A') +
-          '&_cb=' + Date.now();
-        script.onerror = function() {
-          document.getElementById('syncBadge').textContent = GAMES.length + ' Games Loaded';
-        };
-        document.body.appendChild(script);
-      } catch (e) {}
-    }
 
     function getFilteredGames() {
       const comp = document.getElementById('compFilter').value;
@@ -1131,6 +1079,7 @@
     }
 
     function renderAll() {
+      document.getElementById('syncBadge').textContent = GAMES.length + ' Games';
       const games = getFilteredGames();
       const stats = computeStats(games);
       renderKPIs(stats);
@@ -1139,9 +1088,7 @@
       renderGameLog(games);
     }
 
-    // Immediate render + automatic Google Sheet background sync on load
     renderAll();
-    syncFromGoogleSheet();
   </script>
 </body>
 </html>

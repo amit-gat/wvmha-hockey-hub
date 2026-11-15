@@ -4,4 +4,4 @@ Single-file static web app for the West Vancouver MHA U13 A1 hockey team (2026â€
 
 This repository is served by [GitHub Pages](https://amit-gat.github.io/wvmha-hockey-hub/) from the `main` branch at the site root (`/`).
 
-Game data is loaded in the browser from a Google Sheet via the Google Visualization (`gviz`) JSONP endpoint, so the page can refresh stats without a backend.
+Games are stored directly in `index.html` (one object per game, schema unchanged). The Google Sheet data source is retired; add a game by editing that list.
