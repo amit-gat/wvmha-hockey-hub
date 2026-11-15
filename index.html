@@ -1,0 +1,1147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>WVMHA U13 A1 Hockey Analytics Hub</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif; background-color: #0b1120; color: #f8fafc; margin: 0; }
+    .glass-card { background: rgba(15, 23, 42, 0.92); border: 1px solid rgba(51, 65, 85, 0.75); }
+    .tab-active { background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%); color: #fff; box-shadow: 0 4px 14px rgba(37, 99, 235, 0.35); }
+    .tab-inactive { background: rgba(30, 41, 59, 0.75); color: #94a3b8; }
+    .tab-inactive:hover { background: rgba(51, 65, 85, 0.75); color: #e2e8f0; }
+    .inline-drawer { animation: slideDown 0.16s ease-out; }
+    @keyframes slideDown {
+      from { opacity: 0; transform: translateY(-4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #0f172a; }
+    ::-webkit-scrollbar-thumb { background: #334155; border-radius: 4px; }
+  </style>
+</head>
+<body class="min-h-screen p-3 sm:p-4 md:p-6">
+  <div class="max-w-7xl mx-auto space-y-5">
+
+    <!-- Header -->
+    <header class="glass-card rounded-2xl p-4 sm:p-5 md:p-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+      <div>
+        <div class="flex flex-wrap items-center gap-2 mb-1.5">
+          <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold uppercase tracking-wider bg-blue-500/20 text-blue-300 border border-blue-500/30">PCAHA 2026–27 Season</span>
+          <span id="syncBadge" class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">21 Games Loaded</span>
+        </div>
+        <h1 class="text-xl sm:text-2xl md:text-3xl font-extrabold tracking-tight text-white">West Vancouver MHA U13 A1 Tier 3</h1>
+      </div>
+
+      <div class="flex items-center gap-2 bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 self-start sm:self-auto w-full sm:w-auto justify-between sm:justify-start">
+        <label for="compFilter" class="text-xs font-semibold uppercase tracking-wider text-slate-400">Competition:</label>
+        <select id="compFilter" onchange="renderAll()" class="bg-transparent text-sm font-semibold text-white focus:outline-none cursor-pointer">
+          <option value="ALL" class="bg-slate-900">All Games</option>
+          <option value="Exhibition" class="bg-slate-900">PCAHA Exhibition</option>
+          <option value="Placement" class="bg-slate-900">PCAHA Placement</option>
+          <option value="Fall Classic" class="bg-slate-900">Fall Classic (Black Tier)</option>
+          <option value="League" class="bg-slate-900">PCAHA League</option>
+          <option value="Regular Season" class="bg-slate-900">Regular Season</option>
+        </select>
+      </div>
+    </header>
+
+    <!-- KPI Summary Row -->
+    <section class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5 sm:gap-3.5" id="kpiGrid"></section>
+
+    <!-- Navigation Tabs -->
+    <nav class="grid grid-cols-3 sm:flex sm:flex-wrap gap-2 border-b border-slate-800 pb-3">
+      <button onclick="switchTab('overview')" id="tabBtn-overview" class="tab-active px-2.5 sm:px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition cursor-pointer text-center">1. Overview & Trends</button>
+      <button onclick="switchTab('leaderboard')" id="tabBtn-leaderboard" class="tab-inactive px-2.5 sm:px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition cursor-pointer text-center">2. Player Leaderboard</button>
+      <button onclick="switchTab('gamelog')" id="tabBtn-gamelog" class="tab-inactive px-2.5 sm:px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition cursor-pointer text-center">3. Game Log & Scores</button>
+    </nav>
+
+    <!-- TAB 1: TEAM OVERVIEW & TRENDS -->
+    <section id="tab-overview" class="space-y-5">
+
+      <!-- Rolling Game-by-Game Goal Trend Sparkline -->
+      <div class="glass-card rounded-2xl p-4 sm:p-5">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 mb-3">
+          <div>
+            <h3 class="text-sm sm:text-base font-bold text-white">Game-by-Game Goal Trend Timeline (GF vs. GA)</h3>
+            <p class="text-xs text-slate-400">Tap any game bar to inspect matchup box score • Top bars = WV Goals For • Bottom bars = Opp Goals Against</p>
+          </div>
+          <div class="flex items-center gap-3 text-xs">
+            <span class="flex items-center gap-1 text-emerald-400 font-semibold"><span class="w-2.5 h-2.5 rounded-sm bg-emerald-500 inline-block"></span> Win</span>
+            <span class="flex items-center gap-1 text-amber-300 font-semibold"><span class="w-2.5 h-2.5 rounded-sm bg-amber-400 inline-block"></span> Tie</span>
+            <span class="flex items-center gap-1 text-rose-400 font-semibold"><span class="w-2.5 h-2.5 rounded-sm bg-rose-500 inline-block"></span> Loss</span>
+          </div>
+        </div>
+        <div id="timelineChartBox" class="overflow-x-auto pb-1"></div>
+      </div>
+
+      <!-- Period Splits & Top Scorers -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+        <div class="glass-card rounded-2xl p-4 sm:p-5">
+          <div class="flex items-center justify-between mb-1">
+            <h3 class="text-sm sm:text-base font-bold text-white">Period-by-Period Scoring Splits (GF vs. GA)</h3>
+            <div class="flex items-center gap-3 text-xs">
+              <span class="flex items-center gap-1 text-emerald-400 font-semibold"><span class="w-2.5 h-2.5 rounded-sm bg-emerald-500 inline-block"></span> WV GF</span>
+              <span class="flex items-center gap-1 text-rose-400 font-semibold"><span class="w-2.5 h-2.5 rounded-sm bg-rose-500 inline-block"></span> Opp GA</span>
+            </div>
+          </div>
+          <p class="text-xs text-slate-400 mb-4">Goals For vs. Goals Against across 1st, 2nd, and 3rd periods</p>
+          <div id="periodChartBox" class="pt-1"></div>
+        </div>
+
+        <div class="glass-card rounded-2xl p-4 sm:p-5">
+          <div class="flex items-center justify-between mb-1">
+            <h3 class="text-sm sm:text-base font-bold text-white">Top Scoring & Playmaking Leaders</h3>
+            <div class="flex items-center gap-3 text-xs">
+              <span class="flex items-center gap-1 text-emerald-400 font-semibold"><span class="w-2.5 h-2.5 rounded-sm bg-emerald-500 inline-block"></span> Goals</span>
+              <span class="flex items-center gap-1 text-sky-400 font-semibold"><span class="w-2.5 h-2.5 rounded-sm bg-sky-400 inline-block"></span> Assists</span>
+            </div>
+          </div>
+          <p class="text-xs text-slate-400 mb-4">Goals & Assists for top active West Vancouver skaters</p>
+          <div id="scorersChartBox" class="space-y-2.5 pt-1"></div>
+        </div>
+      </div>
+
+      <!-- Home vs Away Split + Scoring Situation & Discipline Breakdown -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+        <div class="glass-card rounded-2xl p-4 sm:p-5">
+          <h3 class="text-sm sm:text-base font-bold text-white mb-1">Home vs. Away Performance Split</h3>
+          <p class="text-xs text-slate-400 mb-4">Comparison of record, scoring rate, defense, and discipline at Home vs. on the Road</p>
+          <div id="homeAwaySplitBox" class="space-y-3"></div>
+        </div>
+
+        <div class="glass-card rounded-2xl p-4 sm:p-5 space-y-4">
+          <div>
+            <h3 class="text-sm sm:text-base font-bold text-white mb-1">Scoring Situation Breakdown (EV / PP / SH)</h3>
+            <p class="text-xs text-slate-400 mb-2.5">Share of team goals scored at Even Strength, Power Play, and Short-Handed</p>
+            <div id="situationChartBox"></div>
+          </div>
+          <div class="border-t border-slate-800 pt-3.5">
+            <h3 class="text-sm font-bold text-slate-200 mb-2">Team Penalty Infraction Breakdown</h3>
+            <div id="infractionChartBox" class="space-y-2"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Competition Breakdown + Goaltending & Chemistry -->
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+        <div class="glass-card rounded-2xl p-4 sm:p-5 lg:col-span-2 overflow-x-auto">
+          <h3 class="text-sm sm:text-base font-bold text-white mb-3">Breakdown by Competition</h3>
+          <table class="w-full text-left text-xs sm:text-sm">
+            <thead>
+              <tr class="text-[11px] uppercase text-slate-400 border-b border-slate-800">
+                <th class="py-2 pr-2">Competition</th>
+                <th class="py-2 px-1.5 text-center">GP</th>
+                <th class="py-2 px-1.5 text-center">W-L-T</th>
+                <th class="py-2 px-1.5 text-center">GF</th>
+                <th class="py-2 px-1.5 text-center">GA</th>
+                <th class="py-2 px-1.5 text-center">Diff</th>
+                <th class="py-2 px-1.5 text-center">PP</th>
+                <th class="py-2 px-1.5 text-center">SH</th>
+                <th class="py-2 pl-1.5 text-right">PIM</th>
+              </tr>
+            </thead>
+            <tbody id="compTableBody" class="divide-y divide-slate-800/60"></tbody>
+          </table>
+        </div>
+
+        <div class="glass-card rounded-2xl p-4 sm:p-5 space-y-5">
+          <div>
+            <h3 class="text-sm sm:text-base font-bold text-white mb-2">Goaltending Tandem</h3>
+            <div id="goalieCards" class="space-y-2.5"></div>
+          </div>
+          <div class="border-t border-slate-800 pt-4">
+            <h3 class="text-sm font-bold text-slate-200 mb-2">Top Assist-to-Goal Connections</h3>
+            <div id="chemistryList" class="space-y-1.5 text-xs"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Head-to-Head Opponent Series Tracker -->
+      <div class="glass-card rounded-2xl p-4 sm:p-5 overflow-x-auto">
+        <h3 class="text-sm sm:text-base font-bold text-white mb-1">Head-to-Head Opponent Series Tracker</h3>
+        <p class="text-xs text-slate-400 mb-3">Season series record, goal differential, and top West Vancouver scorer against each opponent</p>
+        <table class="w-full text-left text-xs sm:text-sm">
+          <thead>
+            <tr class="text-[11px] uppercase text-slate-400 border-b border-slate-800">
+              <th class="py-2.5 pr-2">Opponent</th>
+              <th class="py-2.5 px-2 text-center">GP</th>
+              <th class="py-2.5 px-2 text-center">Series Record</th>
+              <th class="py-2.5 px-2 text-center">GF</th>
+              <th class="py-2.5 px-2 text-center">GA</th>
+              <th class="py-2.5 px-2 text-center">Diff</th>
+              <th class="py-2.5 pl-2">Top WV Scorer vs. Opponent</th>
+            </tr>
+          </thead>
+          <tbody id="h2hTableBody" class="divide-y divide-slate-800/60"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- TAB 2: PLAYER LEADERBOARD (Mobile Card Stack + Desktop Table + Clutch Leaders) -->
+    <section id="tab-leaderboard" class="hidden space-y-5">
+      <div class="glass-card rounded-2xl p-4 sm:p-5">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 mb-4">
+          <div>
+            <h2 class="text-base sm:text-lg font-bold text-white">Active Roster Scoring & Penalty Leaderboard</h2>
+            <p class="text-xs text-slate-400">Tap any player to expand only the games where they recorded a Goal, Assist, or Penalty.</p>
+          </div>
+          <input id="playerSearch" type="text" oninput="renderLeaderboard()" placeholder="Search player name or #..." class="bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-blue-500 w-full sm:w-64" />
+        </div>
+
+        <!-- Phone-Optimized Stacked Card List (< md) -->
+        <div id="leaderboardMobileCards" class="md:hidden space-y-2.5"></div>
+
+        <!-- Desktop / Tablet Full Table (>= md) -->
+        <div class="hidden md:block overflow-x-auto">
+          <table class="w-full text-left text-sm">
+            <thead>
+              <tr class="text-xs uppercase text-slate-400 border-b border-slate-800">
+                <th class="py-3 pr-2">#</th>
+                <th class="py-3 px-2">Player</th>
+                <th class="py-3 px-2 text-center">Pos</th>
+                <th class="py-3 px-2 text-center">GP</th>
+                <th class="py-3 px-2 text-center text-emerald-400">G</th>
+                <th class="py-3 px-2 text-center text-sky-400">A</th>
+                <th class="py-3 px-2 text-center font-extrabold text-amber-300">PTS</th>
+                <th class="py-3 px-2 text-center">Pts/GP</th>
+                <th class="py-3 px-2 text-center">PP G</th>
+                <th class="py-3 px-2 text-center">SH G</th>
+                <th class="py-3 px-2 text-center">Pen</th>
+                <th class="py-3 px-2 text-center text-rose-400">PIM</th>
+                <th class="py-3 pl-2">Infractions Breakdown</th>
+              </tr>
+            </thead>
+            <tbody id="leaderboardBody" class="divide-y divide-slate-800/60"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Clutch & Multi-Point Impact Leaders -->
+      <div class="glass-card rounded-2xl p-4 sm:p-5 overflow-x-auto">
+        <h3 class="text-sm sm:text-base font-bold text-white mb-1">Clutch & Multi-Point Impact Leaders</h3>
+        <p class="text-xs text-slate-400 mb-3">Situational scoring impact: Game-Opening Goals, Game-Winning/Tying Goals, Multi-Point Games (2+ PTS), Multi-Goal Games (2+ G), and Team Goal Involvement Share</p>
+        <table class="w-full text-left text-xs sm:text-sm">
+          <thead>
+            <tr class="text-[11px] uppercase text-slate-400 border-b border-slate-800">
+              <th class="py-2.5 pr-2">Player</th>
+              <th class="py-2.5 px-2 text-center text-amber-300">PTS</th>
+              <th class="py-2.5 px-2 text-center text-emerald-400">2+ Pt Games</th>
+              <th class="py-2.5 px-2 text-center text-emerald-300">2+ Goal Games</th>
+              <th class="py-2.5 px-2 text-center text-sky-300">1st Goal of Game</th>
+              <th class="py-2.5 px-2 text-center text-purple-300">GWG / Tying G</th>
+              <th class="py-2.5 pl-2 text-right">Team Goal Share</th>
+            </tr>
+          </thead>
+          <tbody id="clutchTableBody" class="divide-y divide-slate-800/60"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- TAB 3: GAME LOG & BOX SCORES (Mobile Cards + Desktop Table) -->
+    <section id="tab-gamelog" class="hidden space-y-4">
+      <div class="glass-card rounded-2xl p-4 sm:p-5">
+        <h2 class="text-base sm:text-lg font-bold text-white mb-1">Chronological Game Log & Box Scores</h2>
+        <p class="text-xs text-slate-400 mb-4">Tap any game to expand the full period-by-period scoring and penalty box score directly below that game.</p>
+
+        <!-- Phone-Optimized Stacked Game Cards (< md) -->
+        <div id="gameLogMobileCards" class="md:hidden space-y-2.5"></div>
+
+        <!-- Desktop / Tablet Full Table (>= md) -->
+        <div class="hidden md:block overflow-x-auto">
+          <table class="w-full text-left text-sm">
+            <thead>
+              <tr class="text-xs uppercase text-slate-400 border-b border-slate-800">
+                <th class="py-2.5 pr-2">Date & Time</th>
+                <th class="py-2.5 px-2">Game #</th>
+                <th class="py-2.5 px-2">Competition</th>
+                <th class="py-2.5 px-2">Opponent</th>
+                <th class="py-2.5 px-2">Venue</th>
+                <th class="py-2.5 px-2 text-center">H/A</th>
+                <th class="py-2.5 px-2 text-center">Score</th>
+                <th class="py-2.5 px-2 text-center">Result</th>
+                <th class="py-2.5 pl-2 text-right">WV PIM</th>
+              </tr>
+            </thead>
+            <tbody id="gameLogBody" class="divide-y divide-slate-800/60"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+  </div>
+
+  <script>
+    // Automatic connection to the shared Google Sheet database (Games_DB tab)
+    const GOOGLE_SHEET_ID = atob('MWhYVWNpdjlaS2tyMFM3UE5pZThDMmRlVVlib2VBUlVROXYxejBtWUdmV0U=');
+    const GOOGLE_SHEET_TAB = 'Games_DB';
+
+    // Active Roster (Excludes Kris Yifan Xu and Hajun Yoo)
+    const ROSTER = {
+      2:  { num: 2,  name: 'Aubrey Messenger', pos: 'F' },
+      3:  { num: 3,  name: 'Liam Fenn', pos: 'F', missed: ['U13E1294', 'U13Q1628'] },
+      4:  { num: 4,  name: 'Mathieu Fong', pos: 'F' },
+      5:  { num: 5,  name: 'Tyler Li', pos: 'F' },
+      6:  { num: 6,  name: 'Fraser Akehurst', pos: 'F', missed: ['U13Q1630'] },
+      7:  { num: 7,  name: 'Gray Dowling', pos: 'F' },
+      8:  { num: 8,  name: 'Harry Utley', pos: 'F', missed: ['U13E1252', 'U13T1029', 'U13Q1628'] },
+      11: { num: 11, name: 'Jeffrey Deng', pos: 'F', missed: ['U13E1252'] },
+      14: { num: 14, name: 'Hudson Gardiner', pos: 'F', missed: ['U13E1254'] },
+      15: { num: 15, name: 'Ryan Eichgruen', pos: 'F' },
+      16: { num: 16, name: 'Seth Turnill', pos: 'F' },
+      22: { num: 22, name: 'Neil Gatenyo', pos: 'F' },
+      23: { num: 23, name: 'Simon Yao', pos: 'F', missed: ['U13T1029'] },
+      27: { num: 27, name: 'Aaron Wu', pos: 'F' }
+    };
+
+    const GOALIES = {
+      29: { num: 29, name: 'Ethan Loe', role: 'Starter (G)' },
+      1:  { num: 1,  name: 'William MacPherson', role: 'AP Goalie (G)' }
+    };
+
+    function G(per, time, sc, a1, a2, type) { return { per: per, time: time, sc: sc, a1: a1 || null, a2: a2 || null, type: type || 'EV' }; }
+    function P(per, num, inf, min, time) { return { per: per, num: num, inf: inf, min: min || 2, time: time }; }
+
+    // 21 Verified Baseline Games (Sept 10 – Nov 2, 2026) — additional games auto-merge from Google Sheet
+    const BASELINE_GAMES = [
+      { id: 'U13E1226', date: '2026-09-10', time: '6:45 PM', comp: 'Exhibition', opp: 'North Vancouver MHA (1) U13 A2 Tier 2', venue: 'West Vancouver Ice Arena', ha: 'Home', gf: 4, ga: 2, res: 'W', goalie: 29, enGA: 0, oppPer: [2,0,0],
+        goals: [G(1,'10:02',27), G(2,'17:45',27,23), G(2,'13:24',22,23), G(2,'02:49',15)],
+        pens: [P(1,23,'Tripping',2,'03:48')] },
+      { id: 'U13E1206', date: '2026-09-13', time: '4:00 PM', comp: 'Exhibition', opp: 'North Vancouver MHA (1) U13 A2 Tier 2', venue: 'Harry Jerome Rec Centre', ha: 'Away', gf: 7, ga: 1, res: 'W', goalie: 29, enGA: 0, oppPer: [0,0,1],
+        goals: [G(1,'12:12',22,3,23), G(1,'07:19',15), G(2,'12:45',3,8), G(2,'08:12',22,null,null,'SH'), G(2,'05:17',5), G(2,'01:09',22), G(2,'00:07',22)],
+        pens: [P(1,5,'Body-Checking',2,'10:01'), P(3,15,'Interference',2,'10:30')] },
+      { id: 'U13E1254', date: '2026-09-16', time: '6:30 PM', comp: 'Exhibition', opp: 'North Shore Winter Club (1) U13 A2 Tier 2', venue: 'NSWC Main Rink', ha: 'Away', gf: 2, ga: 6, res: 'L', goalie: 29, enGA: 0, oppPer: [1,3,2],
+        goals: [G(1,'00:08',0,27,null,'PP'), G(2,'12:38',15,6)],
+        pens: [P(2,15,'Tripping',2,'07:29'), P(3,6,'Head Contact',2,'17:53')] },
+      { id: 'U13E1227', date: '2026-09-17', time: '6:45 PM', comp: 'Exhibition', opp: 'North Vancouver MHA (1) U13 A2 Tier 2', venue: 'West Vancouver Ice Arena', ha: 'Home', gf: 6, ga: 0, res: 'W', goalie: 29, enGA: 0, oppPer: [0,0,0],
+        goals: [G(1,'13:42',27,3), G(1,'11:23',15), G(2,'18:00',2,27), G(2,'06:24',15,null,null,'SH'), G(3,'10:51',22,8,null,'PP'), G(3,'07:21',16)],
+        pens: [P(1,5,'Tripping',2,'04:57'), P(2,0,'Holding',2,'19:14'), P(2,7,'Charging',2,'06:36'), P(3,14,'Hooking',2,'13:56'), P(3,2,'Tripping',2,'00:27')] },
+      { id: 'U13E1256', date: '2026-09-21', time: '6:15 PM', comp: 'Exhibition', opp: 'Vancouver MHA (2) U13 A1 Tier 2', venue: 'Britannia Community Centre', ha: 'Away', gf: 2, ga: 7, res: 'L', goalie: 29, enGA: 0, oppPer: [2,2,3],
+        goals: [G(3,'10:22',22,15,5,'PP'), G(3,'05:19',15,7)],
+        pens: [P(1,6,'Hooking',2,'05:36'), P(2,6,'Tripping',2,'03:03'), P(3,14,'Slashing',2,'07:36')] },
+      { id: 'U13E1252', date: '2026-09-24', time: '6:45 PM', comp: 'Exhibition', opp: 'Vancouver MHA (2) U13 A1 Tier 2', venue: 'West Vancouver Ice Arena', ha: 'Home', gf: 0, ga: 4, res: 'L', goalie: 29, enGA: 0, oppPer: [1,2,1],
+        goals: [],
+        pens: [P(3,4,'Body-Checking',2,'00:00')] },
+      { id: 'U13E1294', date: '2026-10-01', time: '6:45 PM', comp: 'Exhibition', opp: 'North Shore Winter Club (1) U13 A2 Tier 2', venue: 'West Vancouver Ice Arena', ha: 'Home', gf: 6, ga: 1, res: 'W', goalie: 29, enGA: 0, oppPer: [1,0,0],
+        goals: [G(1,'02:13',22,16,11,'PP'), G(2,'12:29',22), G(2,'07:54',15,23), G(3,'12:58',11,14), G(3,'08:03',15), G(3,'07:35',15,5)],
+        pens: [P(1,14,'Tripping',2,'01:03'), P(2,7,'Body-Checking',2,'05:02')] },
+      { id: 'U13Q1606', date: '2026-10-05', time: '6:00 PM', comp: 'Placement', opp: 'Ridge Meadows MHA (1) U13 A2 Tier 2 Rustlers', venue: 'Pitt Meadows Arena - Jeep Blue', ha: 'Away', gf: 3, ga: 2, res: 'W', goalie: 29, enGA: 0, oppPer: [0,1,1],
+        goals: [G(2,'09:43',3), G(2,'09:00',22), G(2,'00:56',15)],
+        pens: [P(1,15,'Tripping',2,'08:20'), P(2,14,'Tripping',2,'06:38'), P(3,14,'Interference',2,'03:39'), P(3,7,'Cross-Checking',2,'00:39')] },
+      { id: 'U13Q1601', date: '2026-10-08', time: '6:45 PM', comp: 'Placement', opp: 'Port Coquitlam MHA (2) U13 A1 Tier 2', venue: 'West Vancouver Ice Arena', ha: 'Home', gf: 4, ga: 2, res: 'W', goalie: 29, enGA: 0, oppPer: [1,1,0],
+        goals: [G(2,'13:30',23,16,null,'PP'), G(2,'06:44',15), G(3,'10:47',15,22), G(3,'07:46',15,7)],
+        pens: [P(1,7,'Cross-Checking',2,'03:30'), P(3,22,'Cross-Checking',2,'00:47')] },
+      { id: 'U13T1026', date: '2026-10-09', time: '2:15 PM', comp: 'Fall Classic', opp: 'Coquitlam MHA (1) U13 A2 Tier 2', venue: 'Planet Ice Coquitlam 1 Mars', ha: 'Home', gf: 4, ga: 4, res: 'T', goalie: 1, enGA: 0, oppPer: [1,2,1],
+        goals: [G(1,'11:28',15), G(2,'14:40',22), G(2,'11:30',11,22), G(2,'06:34',3)],
+        pens: [P(2,5,'Body-Checking',2,'14:40'), P(2,16,'Roughing',2,'06:52'), P(3,27,'Interference',2,'09:44')] },
+      { id: 'U13T1028', date: '2026-10-09', time: '7:00 PM', comp: 'Fall Classic', opp: 'Langley MHA (1) U13 A2 Tier 2 Eagles', venue: 'Planet Ice Coquitlam 1 Mars', ha: 'Away', gf: 2, ga: 7, res: 'L', goalie: 1, enGA: 0, oppPer: [4,1,2],
+        goals: [G(3,'07:10',5,2), G(3,'05:39',27)],
+        pens: [P(1,14,'Body-Checking',2,'03:20'), P(3,6,'Tripping',2,'00:47')] },
+      { id: 'U13T1029', date: '2026-10-10', time: '2:00 PM', comp: 'Fall Classic', opp: 'CDA Hockey Academy 12U', venue: 'Poirier Complex 1', ha: 'Away', gf: 1, ga: 7, res: 'L', goalie: 29, enGA: 0, oppPer: [3,4,0],
+        goals: [G(2,'05:12',22)],
+        pens: [] },
+      { id: 'U13T1032', date: '2026-10-11', time: '7:30 AM', comp: 'Fall Classic', opp: 'Victoria MHA (1) U13 Tier 2 Admirals', venue: 'Poirier Complex 2', ha: 'Home', gf: 1, ga: 3, res: 'L', goalie: 29, enGA: 1, oppPer: [2,0,1],
+        goals: [G(3,'08:58',22,null,null,'PP')],
+        pens: [P(1,8,'Tripping',2,'05:59'), P(1,8,'Tripping',2,'03:17'), P(1,3,'Slashing',2,'00:14'), P(2,23,'Interference',2,'09:28'), P(2,7,'Cross-Checking',2,'05:56')] },
+      { id: 'U13T1035', date: '2026-10-12', time: '7:00 AM', comp: 'Fall Classic', opp: 'CDA Hockey Academy 12U', venue: 'Planet Ice Coquitlam 4 Saturn', ha: 'Away', gf: 0, ga: 5, res: 'L', goalie: 29, enGA: 0, oppPer: [3,0,2],
+        goals: [],
+        pens: [P(2,23,'Boarding',2,'13:34')] },
+      { id: 'U13T1038', date: '2026-10-12', time: '12:30 PM', comp: 'Fall Classic', opp: 'Langley MHA (1) U13 A2 Tier 2 Eagles', venue: 'Poirier Complex 2', ha: 'Away', gf: 1, ga: 3, res: 'L', goalie: 1, enGA: 0, oppPer: [1,1,1],
+        goals: [G(1,'02:59',7,6)],
+        pens: [P(2,23,'Unsportsmanlike',2,'11:28'), P(2,4,'Head Contact (2/4)',2,'07:22'), P(2,4,'Head Contact (4/4)',2,'05:22'), P(2,23,'Cross-Checking',2,'04:36'), P(3,4,'Tripping',2,'02:59')] },
+      { id: 'U13Q1609', date: '2026-10-14', time: '6:45 PM', comp: 'Placement', opp: 'Burnaby Winter Club (1) U13 A2 Tier 2', venue: 'Burnaby Winter Club Main', ha: 'Away', gf: 1, ga: 5, res: 'L', goalie: 29, enGA: 0, oppPer: [0,3,2],
+        goals: [G(2,'06:13',22)],
+        pens: [P(2,23,'Body-Checking',2,'11:51')] },
+      { id: 'U13Q1619', date: '2026-10-15', time: '6:45 PM', comp: 'Placement', opp: 'Squamish MHA (3) U13 Tier 3 A1', venue: 'West Vancouver Ice Arena', ha: 'Home', gf: 2, ga: 3, res: 'L', goalie: 29, enGA: 0, oppPer: [1,1,1],
+        goals: [G(1,'12:44',15,22), G(1,'06:08',27,8,null,'PP')],
+        pens: [P(2,14,'Cross-Checking',2,'13:54'), P(2,14,'Tripping',2,'08:04'), P(3,7,'Cross-Checking',2,'00:00')] },
+      { id: 'U13Q1610', date: '2026-10-22', time: '6:45 PM', comp: 'Placement', opp: 'South Delta MHA (2) U13 A1 Tier 2 Storm', venue: 'West Vancouver Ice Arena', ha: 'Home', gf: 1, ga: 5, res: 'L', goalie: 29, enGA: 0, oppPer: [2,2,1],
+        goals: [G(2,'14:35',15)],
+        pens: [P(1,23,'Tripping',2,'13:48'), P(1,14,'Tripping',2,'12:26'), P(1,22,'Body-Checking',2,'05:38'), P(1,5,'Tripping',2,'01:21'), P(3,3,'Body-Checking',2,'05:56')] },
+      { id: 'U13Q1628', date: '2026-10-29', time: '6:30 PM', comp: 'Placement', opp: 'Vancouver Thunderbird MHA (1) U13 A2 Tier 2', venue: 'West Vancouver Ice Arena', ha: 'Home', gf: 3, ga: 3, res: 'T', goalie: 29, enGA: 0, oppPer: [2,1,0],
+        goals: [G(1,'02:20',11), G(2,'18:30',22,5), G(2,'02:48',5,27)],
+        pens: [P(2,6,'Cross-Checking',2,'12:17'), P(2,16,'Tripping',2,'09:18'), P(2,7,'Cross-Checking',2,'00:13')] },
+      { id: 'U13Q1630', date: '2026-10-31', time: '2:45 PM', comp: 'Placement', opp: 'Semiahmoo MHA (1) U13 A3 Tier 3', venue: 'Surrey Sport & Leisure Centre Arena - 1', ha: 'Away', gf: 3, ga: 0, res: 'W', goalie: 29, enGA: 0, oppPer: [0,0,0],
+        goals: [G(2,'06:15',27,3), G(3,'16:03',2,null,null,'PP'), G(3,'08:38',22)],
+        pens: [P(1,15,'Cross-Checking',2,'12:18'), P(1,22,'Boarding',2,'01:56'), P(3,7,'Interference',2,'02:49')] },
+      { id: 'U13Q1625', date: '2026-11-02', time: '7:30 PM', comp: 'Placement', opp: 'Cloverdale MHA (1) U13 A2 Tier 2', venue: 'Cloverdale Sport & Ice Complex - 2-Red', ha: 'Away', gf: 2, ga: 4, res: 'L', goalie: 29, enGA: 0, oppPer: [0,2,2],
+        goals: [G(2,'16:44',22,6), G(2,'01:05',22,11)],
+        pens: [P(2,2,'Tripping',2,'19:49'), P(2,14,'Slashing',2,'14:41'), P(2,22,'Boarding',2,'14:39'), P(2,14,'Tripping',2,'09:42'), P(3,6,'Tripping',2,'02:48'), P(3,23,'Body-Checking',2,'00:01')] }
+    ];
+
+    let GAMES = BASELINE_GAMES.slice();
+    let expandedPlayerNum = null;
+    let expandedGameId = null;
+
+    function mergeGameObjects(incomingList) {
+      const map = new Map();
+      GAMES.forEach(function(g) { if (g && g.id) map.set(String(g.id).trim(), g); });
+      incomingList.forEach(function(g) {
+        if (g && g.id) map.set(String(g.id).trim(), g);
+      });
+      GAMES = Array.from(map.values()).sort(function(a, b) {
+        return String(a.date).localeCompare(String(b.date));
+      });
+    }
+
+    // Automatic CORS-proof JSONP loader on every page load
+    window.__handleSheetJsonp = function(response) {
+      const badge = document.getElementById('syncBadge');
+      try {
+        if (!response || !response.table || !response.table.rows) return;
+        const parsedGames = [];
+        response.table.rows.forEach(function(row) {
+          if (!row || !row.c || !row.c[0] || !row.c[0].v) return;
+          const rawCell = String(row.c[0].v).trim();
+          if (rawCell.charAt(0) === '{') {
+            try {
+              const obj = JSON.parse(rawCell);
+              if (obj && obj.id) parsedGames.push(obj);
+            } catch (e) {}
+          }
+        });
+        if (parsedGames.length > 0) {
+          mergeGameObjects(parsedGames);
+          renderAll();
+          badge.textContent = GAMES.length + ' Games Synced';
+        }
+      } catch (err) {
+        badge.textContent = GAMES.length + ' Games Loaded';
+      }
+    };
+
+    function syncFromGoogleSheet() {
+      try {
+        const oldScript = document.getElementById('gvizJsonpScript');
+        if (oldScript) oldScript.remove();
+        const script = document.createElement('script');
+        script.id = 'gvizJsonpScript';
+        script.src = 'https://docs.google.com/spreadsheets/d/' + GOOGLE_SHEET_ID +
+          '/gviz/tq?tqx=responseHandler:__handleSheetJsonp&sheet=' +
+          encodeURIComponent(GOOGLE_SHEET_TAB) + '&tq=' + encodeURIComponent('SELECT A') +
+          '&_cb=' + Date.now();
+        script.onerror = function() {
+          document.getElementById('syncBadge').textContent = GAMES.length + ' Games Loaded';
+        };
+        document.body.appendChild(script);
+      } catch (e) {}
+    }
+
+    function getFilteredGames() {
+      const comp = document.getElementById('compFilter').value;
+      return GAMES.filter(function(g) { return comp === 'ALL' || g.comp === comp; });
+    }
+
+    function shortOppName(name) {
+      return String(name || '')
+        .replace(/MHA\s*\(\d+\)/gi, '')
+        .replace(/U13\s*A\d+/gi, '')
+        .replace(/Tier\s*\d+/gi, '')
+        .replace(/12U/gi, '')
+        .replace(/\s+/g, ' ')
+        .trim();
+    }
+
+    function computeStats(games) {
+      let w = 0, l = 0, t = 0, gf = 0, ga = 0, pim = 0, ppG = 0, shG = 0, evG = 0;
+      const perGF = [0, 0, 0];
+      const perGA = [0, 0, 0];
+      const teamInfs = {};
+      const players = {};
+      Object.keys(ROSTER).forEach(function(k) {
+        const p = ROSTER[k];
+        players[p.num] = {
+          num: p.num, name: p.name, pos: p.pos, missed: p.missed || [],
+          gp: 0, g: 0, a: 0, pts: 0, pp: 0, sh: 0, pen: 0, pim: 0,
+          firstGoals: 0, clutchGoals: 0, multiPtGames: 0, multiGoalGames: 0,
+          infs: {}, logs: []
+        };
+      });
+      const goalies = {
+        29: { num: 29, name: 'Ethan Loe', gp: 0, w: 0, l: 0, t: 0, ga: 0, so: 0 },
+        1:  { num: 1,  name: 'William MacPherson', gp: 0, w: 0, l: 0, t: 0, ga: 0, so: 0 }
+      };
+      const pairs = {};
+
+      games.forEach(function(gm) {
+        if (gm.res === 'W') w++;
+        else if (gm.res === 'L') l++;
+        else t++;
+
+        gf += Number(gm.gf || 0);
+        ga += Number(gm.ga || 0);
+
+        if (Array.isArray(gm.oppPer)) {
+          perGA[0] += Number(gm.oppPer[0] || 0);
+          perGA[1] += Number(gm.oppPer[1] || 0);
+          perGA[2] += Number(gm.oppPer[2] || 0);
+        }
+
+        const gNum = gm.goalie || 29;
+        if (goalies[gNum]) {
+          goalies[gNum].gp++;
+          if (gm.res === 'W') goalies[gNum].w++;
+          else if (gm.res === 'L') goalies[gNum].l++;
+          else goalies[gNum].t++;
+          const goalieGA = Math.max(0, Number(gm.ga || 0) - Number(gm.enGA || 0));
+          goalies[gNum].ga += goalieGA;
+          if (Number(gm.ga || 0) === 0) goalies[gNum].so++;
+        }
+
+        Object.keys(players).forEach(function(k) {
+          const p = players[k];
+          const missed = Array.isArray(p.missed) && p.missed.indexOf(gm.id) !== -1;
+          if (!missed) {
+            p.gp++;
+            p.logs.push({ game: gm, g: 0, a: 0, pts: 0, pim: 0, events: [] });
+          }
+        });
+
+        const gList = gm.goals || [];
+        if (gList.length > 0) {
+          const firstSc = gList[0].sc;
+          if (players[firstSc]) players[firstSc].firstGoals++;
+
+          if (gm.res === 'W') {
+            const gwgIdx = Number(gm.ga || 0);
+            if (gList[gwgIdx] && players[gList[gwgIdx].sc]) {
+              players[gList[gwgIdx].sc].clutchGoals++;
+            }
+          } else if (gm.res === 'T') {
+            const lastGoal = gList[gList.length - 1];
+            if (lastGoal && players[lastGoal.sc]) {
+              players[lastGoal.sc].clutchGoals++;
+            }
+          }
+        }
+
+        gList.forEach(function(gl) {
+          const pIdx = Math.min(2, Math.max(0, (Number(gl.per) || 1) - 1));
+          perGF[pIdx]++;
+          if (gl.type === 'PP') ppG++;
+          else if (gl.type === 'SH') shG++;
+          else evG++;
+
+          if (players[gl.sc]) {
+            const p = players[gl.sc];
+            p.g++; p.pts++;
+            if (gl.type === 'PP') p.pp++;
+            if (gl.type === 'SH') p.sh++;
+            const lg = p.logs.find(function(x) { return x.game.id === gm.id; });
+            if (lg) {
+              lg.g++; lg.pts++;
+              const aNames = [gl.a1, gl.a2].filter(Boolean).map(function(n) {
+                return ROSTER[n] ? '#' + n + ' ' + ROSTER[n].name.split(' ')[0] : '#' + n;
+              });
+              lg.events.push('Goal (' + (gl.type || 'EV') + ') — P' + gl.per + ' ' + gl.time + (aNames.length ? ' (from ' + aNames.join(', ') + ')' : ' (Unassisted)'));
+            }
+          }
+
+          [gl.a1, gl.a2].forEach(function(aNum) {
+            if (aNum && players[aNum]) {
+              const pa = players[aNum];
+              pa.a++; pa.pts++;
+              const lg = pa.logs.find(function(x) { return x.game.id === gm.id; });
+              if (lg) {
+                lg.a++; lg.pts++;
+                const scName = ROSTER[gl.sc] ? '#' + gl.sc + ' ' + ROSTER[gl.sc].name.split(' ')[0] : '#' + gl.sc;
+                lg.events.push('Assist on ' + scName + "'s " + (gl.type || 'EV') + ' Goal — P' + gl.per + ' ' + gl.time);
+              }
+              if (ROSTER[gl.sc]) {
+                const key = aNum + '->' + gl.sc;
+                pairs[key] = (pairs[key] || 0) + 1;
+              }
+            }
+          });
+        });
+
+        (gm.pens || []).forEach(function(pn) {
+          const mins = Number(pn.min || 2);
+          pim += mins;
+          const cleanInf = String(pn.inf || 'Minor').replace(/\s*\(\d+\/\d+\)/, '');
+          teamInfs[cleanInf] = (teamInfs[cleanInf] || 0) + 1;
+
+          if (players[pn.num]) {
+            const p = players[pn.num];
+            p.pen++;
+            p.pim += mins;
+            p.infs[pn.inf] = (p.infs[pn.inf] || 0) + 1;
+            const lg = p.logs.find(function(x) { return x.game.id === gm.id; });
+            if (lg) {
+              lg.pim += mins;
+              lg.events.push('Penalty: ' + pn.inf + ' (' + mins + 'm) — P' + pn.per + ' ' + pn.time);
+            }
+          }
+        });
+      });
+
+      Object.keys(players).forEach(function(k) {
+        const p = players[k];
+        p.logs.forEach(function(lg) {
+          if (lg.pts >= 2) p.multiPtGames++;
+          if (lg.g >= 2) p.multiGoalGames++;
+        });
+      });
+
+      return {
+        gp: games.length, w: w, l: l, t: t, gf: gf, ga: ga, pim: pim,
+        ppG: ppG, shG: shG, evG: evG, perGF: perGF, perGA: perGA,
+        teamInfs: teamInfs, players: players, goalies: goalies, pairs: pairs
+      };
+    }
+
+    function renderKPIs(stats) {
+      const diff = stats.gf - stats.ga;
+      const diffStr = diff > 0 ? '+' + diff : String(diff);
+      const p2Diff = stats.perGF[1] - stats.perGA[1];
+      const p2DiffStr = p2Diff > 0 ? '+' + p2Diff : String(p2Diff);
+      const cards = [
+        { label: 'Record (GP)', val: stats.w + '-' + stats.l + '-' + stats.t, sub: stats.gp + ' Games Played', color: 'text-white' },
+        { label: 'Goals For (GF)', val: stats.gf, sub: (stats.gf / Math.max(1, stats.gp)).toFixed(2) + ' GF / Game', color: 'text-emerald-400' },
+        { label: 'Goals Against', val: stats.ga, sub: (stats.ga / Math.max(1, stats.gp)).toFixed(2) + ' GA / Game', color: 'text-rose-400' },
+        { label: 'Goal Differential', val: diffStr, sub: '2nd Per: ' + p2DiffStr + ' (' + stats.perGF[1] + ' GF)', color: diff >= 0 ? 'text-emerald-400' : 'text-amber-300' },
+        { label: 'Special Teams', val: stats.ppG + ' PP / ' + stats.shG + ' SH', sub: stats.evG + ' Even Strength G', color: 'text-sky-400' },
+        { label: 'Penalty Minutes', val: stats.pim + ' PIM', sub: (stats.pim / Math.max(1, stats.gp)).toFixed(1) + ' PIM / Game', color: 'text-amber-400' }
+      ];
+      document.getElementById('kpiGrid').innerHTML = cards.map(function(c) {
+        return '<div class="glass-card rounded-2xl p-3.5 sm:p-4">' +
+          '<div class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">' + c.label + '</div>' +
+          '<div class="text-xl sm:text-2xl font-extrabold mt-1 ' + c.color + '">' + c.val + '</div>' +
+          '<div class="text-[11px] text-slate-400 mt-0.5">' + c.sub + '</div>' +
+        '</div>';
+      }).join('');
+    }
+
+    function jumpToGameFromSparkline(gameId) {
+      expandedGameId = gameId;
+      switchTab('gamelog');
+      renderGameLog(getFilteredGames());
+    }
+
+    function renderOverview(games, stats) {
+      // 1. Rolling Game-by-Game Goal Trend Sparkline
+      let maxGameGoals = 7;
+      games.forEach(function(g) {
+        if (g.gf > maxGameGoals) maxGameGoals = g.gf;
+        if (g.ga > maxGameGoals) maxGameGoals = g.ga;
+      });
+      document.getElementById('timelineChartBox').innerHTML =
+        '<div class="min-w-[540px] flex items-center justify-between gap-1.5 pt-2 pb-1 px-1">' +
+        games.map(function(gm) {
+          const gfH = Math.max(4, Math.round((gm.gf / maxGameGoals) * 44));
+          const gaH = Math.max(4, Math.round((gm.ga / maxGameGoals) * 44));
+          const topColor = gm.res === 'W' ? 'bg-emerald-500' : gm.res === 'T' ? 'bg-amber-400' : 'bg-emerald-500/60';
+          const badgeTone = gm.res === 'W' ? 'text-emerald-400' : gm.res === 'T' ? 'text-amber-300' : 'text-rose-400';
+          return '<div onclick="jumpToGameFromSparkline(\'' + gm.id + '\')" title="' + gm.date + ' vs ' + gm.opp + ' (' + gm.res + ' ' + gm.gf + '-' + gm.ga + ')" class="flex-1 flex flex-col items-center cursor-pointer group hover:bg-slate-800/50 rounded-lg py-1 transition">' +
+            '<span class="text-[10px] font-bold text-emerald-400 mb-0.5">' + gm.gf + '</span>' +
+            '<div class="h-11 w-full flex items-end justify-center">' +
+              '<div class="w-2.5 sm:w-3 rounded-t ' + topColor + '" style="height:' + gfH + 'px"></div>' +
+            '</div>' +
+            '<div class="w-full border-t border-slate-700 my-0.5"></div>' +
+            '<div class="h-11 w-full flex items-start justify-center">' +
+              '<div class="w-2.5 sm:w-3 rounded-b bg-rose-500/85" style="height:' + gaH + 'px"></div>' +
+            '</div>' +
+            '<span class="text-[10px] font-bold text-rose-400 mt-0.5">' + gm.ga + '</span>' +
+            '<span class="text-[9px] font-extrabold mt-0.5 ' + badgeTone + '">' + gm.res + '</span>' +
+            '<span class="text-[9px] text-slate-500">' + gm.date.slice(5) + '</span>' +
+          '</div>';
+        }).join('') +
+        '</div>';
+
+      // 2. Period-by-Period Splits
+      const maxPerVal = Math.max(1, stats.perGF[0], stats.perGF[1], stats.perGF[2], stats.perGA[0], stats.perGA[1], stats.perGA[2]);
+      const pLabels = ['1st Period', '2nd Period', '3rd Period'];
+      document.getElementById('periodChartBox').innerHTML = pLabels.map(function(label, idx) {
+        const gf = stats.perGF[idx];
+        const ga = stats.perGA[idx];
+        const diff = gf - ga;
+        const gfPct = Math.round((gf / maxPerVal) * 100);
+        const gaPct = Math.round((ga / maxPerVal) * 100);
+        return '<div class="mb-4 last:mb-0">' +
+          '<div class="flex justify-between text-xs font-semibold mb-1">' +
+            '<span class="text-slate-200">' + label + '</span>' +
+            '<span class="' + (diff >= 0 ? 'text-emerald-400' : 'text-amber-300') + '">Diff: ' + (diff > 0 ? '+' + diff : diff) + ' (' + gf + ' GF vs. ' + ga + ' GA)</span>' +
+          '</div>' +
+          '<div class="space-y-1.5">' +
+            '<div class="flex items-center gap-2">' +
+              '<div class="w-full bg-slate-800/80 rounded-full h-3.5 overflow-hidden">' +
+                '<div class="bg-emerald-500 h-3.5 rounded-full transition-all" style="width:' + Math.max(4, gfPct) + '%"></div>' +
+              '</div>' +
+              '<span class="text-xs font-bold text-emerald-400 w-12 text-right">' + gf + ' GF</span>' +
+            '</div>' +
+            '<div class="flex items-center gap-2">' +
+              '<div class="w-full bg-slate-800/80 rounded-full h-3.5 overflow-hidden">' +
+                '<div class="bg-rose-500 h-3.5 rounded-full transition-all" style="width:' + Math.max(4, gaPct) + '%"></div>' +
+              '</div>' +
+              '<span class="text-xs font-bold text-rose-400 w-12 text-right">' + ga + ' GA</span>' +
+            '</div>' +
+          '</div>' +
+        '</div>';
+      }).join('');
+
+      // 3. Top Scorers Stacked Bar Chart
+      const topPlayers = Object.values(stats.players).sort(function(a, b) { return b.pts - a.pts || b.g - a.g; }).slice(0, 7);
+      const maxPts = Math.max(1, topPlayers[0] ? topPlayers[0].pts : 1);
+      document.getElementById('scorersChartBox').innerHTML = topPlayers.map(function(p) {
+        const gPct = Math.round((p.g / maxPts) * 100);
+        const aPct = Math.round((p.a / maxPts) * 100);
+        return '<div class="space-y-1">' +
+          '<div class="flex justify-between text-xs">' +
+            '<span class="font-bold text-white">#' + p.num + ' ' + p.name + '</span>' +
+            '<span class="font-bold text-amber-300">' + p.pts + ' PTS <span class="text-slate-400 font-normal">(' + p.g + 'G, ' + p.a + 'A)</span></span>' +
+          '</div>' +
+          '<div class="w-full bg-slate-800/80 rounded-full h-3.5 flex overflow-hidden">' +
+            (p.g > 0 ? '<div class="bg-emerald-500 h-3.5" style="width:' + gPct + '%"></div>' : '') +
+            (p.a > 0 ? '<div class="bg-sky-400 h-3.5" style="width:' + aPct + '%"></div>' : '') +
+          '</div>' +
+        '</div>';
+      }).join('');
+
+      // 4. Home vs. Away Performance Split
+      const homeGames = games.filter(function(g) { return g.ha === 'Home'; });
+      const awayGames = games.filter(function(g) { return g.ha === 'Away'; });
+      const hSt = computeStats(homeGames);
+      const aSt = computeStats(awayGames);
+      const splitRows = [
+        { label: 'Record (W-L-T)', hText: hSt.w + '-' + hSt.l + '-' + hSt.t + ' (' + hSt.gp + ' GP)', aText: aSt.w + '-' + aSt.l + '-' + aSt.t + ' (' + aSt.gp + ' GP)',
+          hVal: hSt.gp ? ((hSt.w + hSt.t * 0.5) / hSt.gp) * 100 : 0, aVal: aSt.gp ? ((aSt.w + aSt.t * 0.5) / aSt.gp) * 100 : 0 },
+        { label: 'Goals For / Game', hText: (hSt.gf / Math.max(1, hSt.gp)).toFixed(2) + ' (' + hSt.gf + ' GF)', aText: (aSt.gf / Math.max(1, aSt.gp)).toFixed(2) + ' (' + aSt.gf + ' GF)',
+          hVal: hSt.gf / Math.max(1, hSt.gp), aVal: aSt.gf / Math.max(1, aSt.gp) },
+        { label: 'Goals Against / Game', hText: (hSt.ga / Math.max(1, hSt.gp)).toFixed(2) + ' (' + hSt.ga + ' GA)', aText: (aSt.ga / Math.max(1, aSt.gp)).toFixed(2) + ' (' + aSt.ga + ' GA)',
+          hVal: hSt.ga / Math.max(1, hSt.gp), aVal: aSt.ga / Math.max(1, aSt.gp) },
+        { label: 'Penalty Minutes / Game', hText: (hSt.pim / Math.max(1, hSt.gp)).toFixed(1) + 'm (' + hSt.pim + ' PIM)', aText: (aSt.pim / Math.max(1, aSt.gp)).toFixed(1) + 'm (' + aSt.pim + ' PIM)',
+          hVal: hSt.pim / Math.max(1, hSt.gp), aVal: aSt.pim / Math.max(1, aSt.gp) }
+      ];
+      document.getElementById('homeAwaySplitBox').innerHTML =
+        '<div class="flex justify-between text-xs font-bold uppercase tracking-wider px-1">' +
+          '<span class="text-blue-400">Home (' + hSt.gp + ' GP)</span>' +
+          '<span class="text-amber-400">Away (' + aSt.gp + ' GP)</span>' +
+        '</div>' +
+        splitRows.map(function(r) {
+          const tot = Math.max(0.01, r.hVal + r.aVal);
+          const hPct = Math.round((r.hVal / tot) * 100);
+          const aPct = 100 - hPct;
+          return '<div class="p-2.5 rounded-xl bg-slate-900/80 border border-slate-800 space-y-1.5">' +
+            '<div class="flex justify-between text-xs">' +
+              '<span class="font-bold text-blue-300">' + r.hText + '</span>' +
+              '<span class="text-slate-400 font-semibold">' + r.label + '</span>' +
+              '<span class="font-bold text-amber-300">' + r.aText + '</span>' +
+            '</div>' +
+            '<div class="w-full h-2.5 rounded-full bg-slate-800 flex overflow-hidden">' +
+              '<div class="bg-blue-500 h-2.5" style="width:' + hPct + '%"></div>' +
+              '<div class="bg-amber-500 h-2.5" style="width:' + aPct + '%"></div>' +
+            '</div>' +
+          '</div>';
+        }).join('');
+
+      // 5. Scoring Situation Breakdown (EV / PP / SH) + Penalty Infractions
+      const totG = Math.max(1, stats.gf);
+      const evPct = Math.round((stats.evG / totG) * 100);
+      const ppPct = Math.round((stats.ppG / totG) * 100);
+      const shPct = Math.max(0, 100 - evPct - ppPct);
+      document.getElementById('situationChartBox').innerHTML =
+        '<div class="w-full h-4 rounded-full bg-slate-800 flex overflow-hidden mb-2">' +
+          '<div class="bg-emerald-500 h-4" style="width:' + evPct + '%"></div>' +
+          '<div class="bg-sky-400 h-4" style="width:' + ppPct + '%"></div>' +
+          '<div class="bg-purple-400 h-4" style="width:' + shPct + '%"></div>' +
+        '</div>' +
+        '<div class="grid grid-cols-3 gap-2 text-center text-xs">' +
+          '<div class="p-2 rounded-lg bg-slate-900 border border-slate-800"><div class="text-emerald-400 font-extrabold text-sm">' + stats.evG + ' (' + evPct + '%)</div><div class="text-[11px] text-slate-400">Even Strength</div></div>' +
+          '<div class="p-2 rounded-lg bg-slate-900 border border-slate-800"><div class="text-sky-400 font-extrabold text-sm">' + stats.ppG + ' (' + ppPct + '%)</div><div class="text-[11px] text-slate-400">Power Play</div></div>' +
+          '<div class="p-2 rounded-lg bg-slate-900 border border-slate-800"><div class="text-purple-300 font-extrabold text-sm">' + stats.shG + ' (' + shPct + '%)</div><div class="text-[11px] text-slate-400">Short-Handed</div></div>' +
+        '</div>';
+
+      const infEntries = Object.entries(stats.teamInfs).sort(function(a, b) { return b[1] - a[1]; }).slice(0, 6);
+      const maxInf = Math.max(1, infEntries[0] ? infEntries[0][1] : 1);
+      document.getElementById('infractionChartBox').innerHTML = infEntries.map(function(entry) {
+        const name = entry[0];
+        const cnt = entry[1];
+        const pct = Math.round((cnt / maxInf) * 100);
+        return '<div class="flex items-center gap-2 text-xs">' +
+          '<span class="w-32 text-slate-300 truncate font-medium">' + name + '</span>' +
+          '<div class="flex-1 bg-slate-800/80 rounded-full h-2.5 overflow-hidden">' +
+            '<div class="bg-rose-500/85 h-2.5 rounded-full" style="width:' + pct + '%"></div>' +
+          '</div>' +
+          '<span class="w-16 text-right font-bold text-rose-300">' + cnt + ' (' + (cnt * 2) + 'm)</span>' +
+        '</div>';
+      }).join('');
+
+      // 6. Competition Breakdown Table
+      const comps = ['Exhibition', 'Placement', 'Fall Classic', 'League', 'Regular Season'];
+      const rowsHtml = comps.map(function(cName) {
+        const sub = GAMES.filter(function(g) { return g.comp === cName; });
+        if (!sub.length) return '';
+        const st = computeStats(sub);
+        const df = st.gf - st.ga;
+        return '<tr class="hover:bg-slate-800/40">' +
+          '<td class="py-2.5 pr-2 font-semibold text-white">' + cName + '</td>' +
+          '<td class="py-2.5 px-1.5 text-center">' + st.gp + '</td>' +
+          '<td class="py-2.5 px-1.5 text-center font-semibold">' + st.w + '-' + st.l + '-' + st.t + '</td>' +
+          '<td class="py-2.5 px-1.5 text-center text-emerald-400 font-semibold">' + st.gf + '</td>' +
+          '<td class="py-2.5 px-1.5 text-center text-rose-400">' + st.ga + '</td>' +
+          '<td class="py-2.5 px-1.5 text-center font-bold ' + (df >= 0 ? 'text-emerald-400' : 'text-amber-300') + '">' + (df > 0 ? '+' + df : df) + '</td>' +
+          '<td class="py-2.5 px-1.5 text-center text-sky-300">' + st.ppG + '</td>' +
+          '<td class="py-2.5 px-1.5 text-center text-purple-300">' + st.shG + '</td>' +
+          '<td class="py-2.5 pl-1.5 text-right text-slate-300">' + st.pim + 'm</td>' +
+        '</tr>';
+      }).join('');
+      const totDf = stats.gf - stats.ga;
+      document.getElementById('compTableBody').innerHTML = rowsHtml +
+        '<tr class="bg-slate-900/80 font-extrabold text-white border-t-2 border-slate-700">' +
+          '<td class="py-2.5 pr-2">Selected Filter Total</td>' +
+          '<td class="py-2.5 px-1.5 text-center">' + stats.gp + '</td>' +
+          '<td class="py-2.5 px-1.5 text-center">' + stats.w + '-' + stats.l + '-' + stats.t + '</td>' +
+          '<td class="py-2.5 px-1.5 text-center text-emerald-400">' + stats.gf + '</td>' +
+          '<td class="py-2.5 px-1.5 text-center text-rose-400">' + stats.ga + '</td>' +
+          '<td class="py-2.5 px-1.5 text-center ' + (totDf >= 0 ? 'text-emerald-400' : 'text-amber-300') + '">' + (totDf > 0 ? '+' + totDf : totDf) + '</td>' +
+          '<td class="py-2.5 px-1.5 text-center text-sky-300">' + stats.ppG + '</td>' +
+          '<td class="py-2.5 px-1.5 text-center text-purple-300">' + stats.shG + '</td>' +
+          '<td class="py-2.5 pl-1.5 text-right">' + stats.pim + 'm</td>' +
+        '</tr>';
+
+      // 7. Goalies & Chemistry
+      document.getElementById('goalieCards').innerHTML = Object.values(stats.goalies).filter(function(g) { return g.gp > 0; }).map(function(g) {
+        return '<div class="p-3 rounded-xl bg-slate-900/90 border border-slate-800 flex items-center justify-between">' +
+          '<div>' +
+            '<div class="font-bold text-white text-sm">#' + g.num + ' ' + g.name + '</div>' +
+            '<div class="text-xs text-slate-400">' + g.gp + ' Starts • Record: ' + g.w + '-' + g.l + '-' + g.t + (g.so ? ' • ' + g.so + ' SO' : '') + '</div>' +
+          '</div>' +
+          '<div class="text-right">' +
+            '<div class="text-base font-extrabold text-sky-400">' + (g.ga / g.gp).toFixed(2) + ' GAA</div>' +
+            '<div class="text-xs text-slate-400">' + g.ga + ' GA</div>' +
+          '</div>' +
+        '</div>';
+      }).join('');
+
+      const topPairs = Object.entries(stats.pairs).sort(function(a, b) { return b[1] - a[1]; }).slice(0, 5);
+      document.getElementById('chemistryList').innerHTML = topPairs.map(function(entry) {
+        const parts = entry[0].split('->');
+        const a = Number(parts[0]);
+        const s = Number(parts[1]);
+        const count = entry[1];
+        return '<div class="flex items-center justify-between bg-slate-900/60 px-3 py-1.5 rounded-lg border border-slate-800/80">' +
+          '<span class="text-slate-200">#' + a + ' ' + ROSTER[a].name.split(' ')[0] + ' → <strong>#' + s + ' ' + ROSTER[s].name.split(' ')[0] + '</strong></span>' +
+          '<span class="px-2 py-0.5 rounded bg-blue-500/20 text-blue-300 font-bold">' + count + ' ' + (count > 1 ? 'Goals' : 'Goal') + '</span>' +
+        '</div>';
+      }).join('');
+
+      // 8. Head-to-Head Opponent Series Tracker
+      const oppMap = {};
+      games.forEach(function(gm) {
+        const key = gm.opp;
+        if (!oppMap[key]) {
+          oppMap[key] = { opp: key, gp: 0, w: 0, l: 0, t: 0, gf: 0, ga: 0, scorers: {} };
+        }
+        const o = oppMap[key];
+        o.gp++;
+        if (gm.res === 'W') o.w++;
+        else if (gm.res === 'L') o.l++;
+        else o.t++;
+        o.gf += Number(gm.gf || 0);
+        o.ga += Number(gm.ga || 0);
+        (gm.goals || []).forEach(function(gl) {
+          if (ROSTER[gl.sc]) {
+            o.scorers[gl.sc] = (o.scorers[gl.sc] || 0) + 1;
+          }
+        });
+      });
+      const oppList = Object.values(oppMap).sort(function(a, b) { return b.gp - a.gp || (b.gf - b.ga) - (a.gf - a.ga); });
+      document.getElementById('h2hTableBody').innerHTML = oppList.map(function(o) {
+        const df = o.gf - o.ga;
+        const topSc = Object.entries(o.scorers).sort(function(a, b) { return b[1] - a[1]; })[0];
+        const topScStr = topSc ? ('#' + topSc[0] + ' ' + ROSTER[topSc[0]].name + ' (' + topSc[1] + 'G)') : '—';
+        return '<tr class="hover:bg-slate-800/40">' +
+          '<td class="py-2.5 pr-2 font-semibold text-white">' + shortOppName(o.opp) + '</td>' +
+          '<td class="py-2.5 px-2 text-center">' + o.gp + '</td>' +
+          '<td class="py-2.5 px-2 text-center font-bold text-slate-200">' + o.w + '-' + o.l + '-' + o.t + '</td>' +
+          '<td class="py-2.5 px-2 text-center text-emerald-400 font-semibold">' + o.gf + '</td>' +
+          '<td class="py-2.5 px-2 text-center text-rose-400">' + o.ga + '</td>' +
+          '<td class="py-2.5 px-2 text-center font-bold ' + (df >= 0 ? 'text-emerald-400' : 'text-amber-300') + '">' + (df > 0 ? '+' + df : df) + '</td>' +
+          '<td class="py-2.5 pl-2 text-xs text-slate-300">' + topScStr + '</td>' +
+        '</tr>';
+      }).join('');
+    }
+
+    function togglePlayerInline(num) {
+      expandedPlayerNum = (expandedPlayerNum === num) ? null : num;
+      renderLeaderboard();
+    }
+
+    // Build Active-Stats-Only Game Log HTML for a Player
+    function buildActiveLogsHtml(p) {
+      const activeLogs = p.logs.filter(function(lg) {
+        return lg.g > 0 || lg.a > 0 || lg.pim > 0;
+      });
+      if (!activeLogs.length) {
+        return '<div class="p-3 rounded-xl bg-slate-900 border border-slate-800 text-xs text-slate-400">No goals, assists, or penalties recorded in these ' + p.gp + ' games.</div>';
+      }
+      return activeLogs.map(function(lg) {
+        const gm = lg.game;
+        const pills = [];
+        if (lg.g > 0) pills.push('<span class="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 font-bold">' + lg.g + 'G</span>');
+        if (lg.a > 0) pills.push('<span class="px-2 py-0.5 rounded bg-sky-500/20 text-sky-300 font-bold">' + lg.a + 'A</span>');
+        if (lg.pim > 0) pills.push('<span class="px-2 py-0.5 rounded bg-rose-500/20 text-rose-300 font-bold">' + lg.pim + ' PIM</span>');
+        return '<div class="p-2.5 rounded-xl bg-slate-900 border border-slate-800 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">' +
+          '<div>' +
+            '<div class="font-bold text-white text-xs sm:text-sm">' + gm.date + ' vs. ' + shortOppName(gm.opp) + ' <span class="text-xs font-mono text-slate-400">(' + gm.id + ' • ' + gm.res + ' ' + gm.gf + '–' + gm.ga + ')</span></div>' +
+            '<div class="text-xs text-slate-300 mt-0.5">' + lg.events.join(' • ') + '</div>' +
+          '</div>' +
+          '<div class="flex items-center gap-1.5 text-xs self-start sm:self-center shrink-0">' + pills.join('') + '</div>' +
+        '</div>';
+      }).join('');
+    }
+
+    function renderLeaderboard() {
+      const stats = computeStats(getFilteredGames());
+      const q = (document.getElementById('playerSearch') ? document.getElementById('playerSearch').value : '').toLowerCase().trim();
+      const list = Object.values(stats.players)
+        .filter(function(p) { return !q || p.name.toLowerCase().indexOf(q) !== -1 || String(p.num).indexOf(q) !== -1; })
+        .sort(function(a, b) { return b.pts - a.pts || b.g - a.g || a.num - b.num; });
+
+      // 1. Mobile Stacked Cards (< md)
+      document.getElementById('leaderboardMobileCards').innerHTML = list.map(function(p) {
+        const isNeil = p.num === 22;
+        const isExpanded = expandedPlayerNum === p.num;
+        const activeCount = p.logs.filter(function(lg) { return lg.g > 0 || lg.a > 0 || lg.pim > 0; }).length;
+        const infStr = Object.entries(p.infs).map(function(e) { return e[0] + ' (' + e[1] + ')'; }).join(', ');
+
+        let cardHtml = '<div class="rounded-2xl border transition overflow-hidden ' +
+          (isExpanded ? 'bg-slate-900 border-blue-500/70' : isNeil ? 'bg-amber-500/10 border-amber-500/40' : 'bg-slate-900/75 border-slate-800') + '">' +
+          '<div onclick="togglePlayerInline(' + p.num + ')" class="p-3.5 cursor-pointer">' +
+            '<div class="flex items-center justify-between gap-2">' +
+              '<div class="flex items-center gap-2">' +
+                '<span class="px-2 py-0.5 rounded-lg text-xs font-extrabold ' + (isNeil ? 'bg-amber-400 text-slate-950' : 'bg-slate-800 text-slate-200') + '">#' + p.num + '</span>' +
+                '<span class="font-extrabold text-white text-base">' + p.name + (isNeil ? ' ⭐' : '') + '</span>' +
+              '</div>' +
+              '<div class="flex items-center gap-2">' +
+                '<span class="px-2.5 py-1 rounded-xl bg-amber-500/20 border border-amber-500/40 text-amber-300 font-extrabold text-sm">' + p.pts + ' PTS</span>' +
+                '<span class="text-slate-400 text-xs">' + (isExpanded ? '▴' : '▾') + '</span>' +
+              '</div>' +
+            '</div>' +
+            '<div class="flex flex-wrap items-center gap-1.5 mt-2.5 text-xs">' +
+              '<span class="px-2 py-0.5 rounded-md bg-emerald-500/15 text-emerald-300 font-bold">' + p.g + ' G</span>' +
+              '<span class="px-2 py-0.5 rounded-md bg-sky-500/15 text-sky-300 font-bold">' + p.a + ' A</span>' +
+              '<span class="px-2 py-0.5 rounded-md bg-slate-800 text-slate-300">' + p.gp + ' GP (' + (p.pts / Math.max(1, p.gp)).toFixed(2) + '/G)</span>' +
+              (p.pp > 0 ? '<span class="px-2 py-0.5 rounded-md bg-blue-500/20 text-blue-300 font-semibold">' + p.pp + ' PP</span>' : '') +
+              (p.sh > 0 ? '<span class="px-2 py-0.5 rounded-md bg-purple-500/20 text-purple-300 font-semibold">' + p.sh + ' SH</span>' : '') +
+              '<span class="px-2 py-0.5 rounded-md ' + (p.pim > 0 ? 'bg-rose-500/15 text-rose-300 font-semibold' : 'bg-slate-800/60 text-slate-500') + '">' + p.pim + ' PIM</span>' +
+            '</div>' +
+            (infStr ? '<div class="text-[11px] text-slate-400 mt-1.5">Infractions: ' + infStr + '</div>' : '') +
+          '</div>';
+
+        if (isExpanded) {
+          cardHtml += '<div class="p-3.5 bg-slate-950 border-t border-slate-800 space-y-2.5 inline-drawer">' +
+            '<div class="flex items-center justify-between text-xs">' +
+              '<span class="font-bold text-blue-300 uppercase tracking-wider">Games With Recorded Stats (' + activeCount + ' of ' + p.gp + ' GP)</span>' +
+              '<button onclick="togglePlayerInline(' + p.num + ')" class="px-2 py-0.5 rounded bg-slate-800 text-slate-300 font-bold">Close ✕</button>' +
+            '</div>' +
+            '<div class="space-y-2 max-h-80 overflow-y-auto">' + buildActiveLogsHtml(p) + '</div>' +
+          '</div>';
+        }
+
+        cardHtml += '</div>';
+        return cardHtml;
+      }).join('');
+
+      // 2. Desktop Table (>= md)
+      document.getElementById('leaderboardBody').innerHTML = list.map(function(p) {
+        const infStr = Object.entries(p.infs).map(function(e) { return e[0] + ' (' + e[1] + ')'; }).join(', ') || 'None';
+        const isNeil = p.num === 22;
+        const isExpanded = expandedPlayerNum === p.num;
+        const activeCount = p.logs.filter(function(lg) { return lg.g > 0 || lg.a > 0 || lg.pim > 0; }).length;
+
+        const mainRow = '<tr onclick="togglePlayerInline(' + p.num + ')" class="cursor-pointer transition ' +
+          (isExpanded ? 'bg-blue-950/60' : isNeil ? 'bg-amber-500/10 hover:bg-amber-500/20' : 'hover:bg-slate-800/60') + '">' +
+          '<td class="py-3 pr-2 font-bold ' + (isNeil ? 'text-amber-300' : 'text-slate-300') + '">#' + p.num + '</td>' +
+          '<td class="py-3 px-2 font-bold text-white"><span class="mr-1.5 text-slate-400">' + (isExpanded ? '▾' : '▸') + '</span>' + p.name + (isNeil ? ' ⭐' : '') + '</td>' +
+          '<td class="py-3 px-2 text-center text-slate-400">' + p.pos + '</td>' +
+          '<td class="py-3 px-2 text-center">' + p.gp + '</td>' +
+          '<td class="py-3 px-2 text-center font-bold text-emerald-400">' + p.g + '</td>' +
+          '<td class="py-3 px-2 text-center font-bold text-sky-400">' + p.a + '</td>' +
+          '<td class="py-3 px-2 text-center font-extrabold text-amber-300 text-base">' + p.pts + '</td>' +
+          '<td class="py-3 px-2 text-center text-slate-300">' + (p.pts / Math.max(1, p.gp)).toFixed(2) + '</td>' +
+          '<td class="py-3 px-2 text-center text-sky-300">' + p.pp + '</td>' +
+          '<td class="py-3 px-2 text-center text-purple-300">' + p.sh + '</td>' +
+          '<td class="py-3 px-2 text-center">' + p.pen + '</td>' +
+          '<td class="py-3 px-2 text-center font-semibold text-rose-400">' + p.pim + '</td>' +
+          '<td class="py-3 pl-2 text-xs text-slate-400">' + infStr + '</td>' +
+        '</tr>';
+
+        if (!isExpanded) return mainRow;
+
+        const detailRow = '<tr class="bg-slate-950/95">' +
+          '<td colspan="13" class="p-4 border-l-4 border-l-blue-500">' +
+            '<div class="inline-drawer space-y-3">' +
+              '<div class="flex items-center justify-between">' +
+                '<div>' +
+                  '<h4 class="text-sm font-extrabold text-white">#' + p.num + ' ' + p.name + ' — Active Stat Games Only (' + activeCount + ' of ' + p.gp + ' GP Dressed)</h4>' +
+                  '<p class="text-xs text-slate-400">Showing only games with a recorded Goal, Assist, or Penalty • Season Totals: ' + p.g + 'G, ' + p.a + 'A, ' + p.pts + ' PTS, ' + p.pim + ' PIM</p>' +
+                '</div>' +
+                '<button onclick="togglePlayerInline(' + p.num + ')" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-bold cursor-pointer">Close ✕</button>' +
+              '</div>' +
+              '<div class="grid grid-cols-1 md:grid-cols-2 gap-2 max-h-80 overflow-y-auto pr-1">' + buildActiveLogsHtml(p) + '</div>' +
+            '</div>' +
+          '</td>' +
+        '</tr>';
+
+        return mainRow + detailRow;
+      }).join('');
+
+      // 3. Clutch & Multi-Point Impact Leaders
+      const clutchList = Object.values(stats.players)
+        .filter(function(p) { return p.pts > 0; })
+        .sort(function(a, b) { return b.pts - a.pts || b.multiPtGames - a.multiPtGames || b.firstGoals - a.firstGoals; });
+      const teamGF = Math.max(1, stats.gf);
+
+      document.getElementById('clutchTableBody').innerHTML = clutchList.map(function(p) {
+        const sharePct = ((p.pts / teamGF) * 100).toFixed(1) + '%';
+        return '<tr class="hover:bg-slate-800/40">' +
+          '<td class="py-2.5 pr-2 font-bold text-white">#' + p.num + ' ' + p.name + '</td>' +
+          '<td class="py-2.5 px-2 text-center font-extrabold text-amber-300">' + p.pts + '</td>' +
+          '<td class="py-2.5 px-2 text-center font-bold text-emerald-400">' + p.multiPtGames + '</td>' +
+          '<td class="py-2.5 px-2 text-center text-emerald-300">' + p.multiGoalGames + '</td>' +
+          '<td class="py-2.5 px-2 text-center text-sky-300 font-semibold">' + p.firstGoals + '</td>' +
+          '<td class="py-2.5 px-2 text-center text-purple-300 font-semibold">' + p.clutchGoals + '</td>' +
+          '<td class="py-2.5 pl-2 text-right font-bold text-slate-200">' + sharePct + '</td>' +
+        '</tr>';
+      }).join('');
+    }
+
+    function toggleGameInline(gameId) {
+      expandedGameId = (expandedGameId === gameId) ? null : gameId;
+      renderGameLog(getFilteredGames());
+    }
+
+    function buildGameBoxScoreHtml(gm) {
+      const gObj = GOALIES[gm.goalie || 29];
+      const goalsHtml = (gm.goals && gm.goals.length) ? gm.goals.map(function(gl) {
+        const sc = ROSTER[gl.sc] ? '#' + gl.sc + ' ' + ROSTER[gl.sc].name : 'Player #' + gl.sc;
+        const a1 = gl.a1 ? (ROSTER[gl.a1] ? '#' + gl.a1 + ' ' + ROSTER[gl.a1].name : '#' + gl.a1) : null;
+        const a2 = gl.a2 ? (ROSTER[gl.a2] ? '#' + gl.a2 + ' ' + ROSTER[gl.a2].name : '#' + gl.a2) : null;
+        const ast = [a1, a2].filter(Boolean).join(', ') || 'Unassisted';
+        return '<div class="p-2 rounded-lg bg-slate-900 border border-slate-800 flex justify-between items-center text-xs">' +
+          '<span><strong>P' + gl.per + ' (' + gl.time + ')</strong> — <span class="text-emerald-400 font-bold">' + sc + '</span> <span class="text-slate-400">(' + ast + ')</span></span>' +
+          '<span class="px-2 py-0.5 rounded font-bold bg-blue-500/20 text-blue-300 ml-2 shrink-0">' + (gl.type || 'EV') + '</span>' +
+        '</div>';
+      }).join('') : '<div class="text-xs text-slate-400">No West Vancouver goals recorded.</div>';
+
+      const pensHtml = (gm.pens && gm.pens.length) ? gm.pens.map(function(pn) {
+        const pl = ROSTER[pn.num] ? '#' + pn.num + ' ' + ROSTER[pn.num].name : 'Player #' + pn.num;
+        return '<div class="p-2 rounded-lg bg-slate-900 border border-slate-800 flex justify-between items-center text-xs">' +
+          '<span><strong>P' + pn.per + ' (' + pn.time + ')</strong> — <span class="text-rose-300 font-semibold">' + pl + '</span></span>' +
+          '<span class="text-amber-300 font-semibold ml-2 shrink-0">' + pn.inf + ' (' + (pn.min || 2) + 'm)</span>' +
+        '</div>';
+      }).join('') : '<div class="text-xs text-slate-400">0 West Vancouver penalties recorded.</div>';
+
+      return '<div class="inline-drawer space-y-3">' +
+        '<div class="flex items-center justify-between">' +
+          '<div>' +
+            '<h4 class="text-xs sm:text-sm font-extrabold text-white">Game #' + gm.id + ' • ' + (gm.venue || '') + ' (' + gm.ha + ')</h4>' +
+            '<p class="text-[11px] text-slate-400">Starting Goalie: #' + (gObj ? gObj.num + ' ' + gObj.name : gm.goalie) + '</p>' +
+          '</div>' +
+          '<button onclick="toggleGameInline(\'' + gm.id + '\')" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-bold cursor-pointer">Close ✕</button>' +
+        '</div>' +
+        '<div class="grid grid-cols-1 md:grid-cols-2 gap-3.5">' +
+          '<div>' +
+            '<h5 class="text-[11px] font-bold uppercase text-slate-400 mb-1.5">West Vancouver Scoring (' + gm.gf + ')</h5>' +
+            '<div class="space-y-1.5">' + goalsHtml + '</div>' +
+          '</div>' +
+          '<div>' +
+            '<h5 class="text-[11px] font-bold uppercase text-slate-400 mb-1.5">West Vancouver Penalties (' + (gm.pens || []).length + ')</h5>' +
+            '<div class="space-y-1.5">' + pensHtml + '</div>' +
+          '</div>' +
+        '</div>' +
+      '</div>';
+    }
+
+    function renderGameLog(games) {
+      // 1. Phone-Optimized Stacked Game Cards (< md)
+      document.getElementById('gameLogMobileCards').innerHTML = games.map(function(gm) {
+        const pim = (gm.pens || []).reduce(function(acc, p) { return acc + Number(p.min || 2); }, 0);
+        const badgeCls = gm.res === 'W' ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/30' :
+                         gm.res === 'L' ? 'bg-rose-500/20 text-rose-300 border-rose-500/30' :
+                                          'bg-amber-500/20 text-amber-300 border-amber-500/30';
+        const isExpanded = expandedGameId === gm.id;
+
+        let card = '<div class="rounded-2xl border transition overflow-hidden ' + (isExpanded ? 'bg-slate-900 border-blue-500/70' : 'bg-slate-900/75 border-slate-800') + '">' +
+          '<div onclick="toggleGameInline(\'' + gm.id + '\')" class="p-3.5 cursor-pointer">' +
+            '<div class="flex items-center justify-between text-xs text-slate-400 mb-1">' +
+              '<span>' + gm.date + ' • ' + (gm.time || '') + ' (' + gm.ha + ')</span>' +
+              '<span class="font-mono text-blue-300">' + gm.id + ' • ' + gm.comp + '</span>' +
+            '</div>' +
+            '<div class="flex items-center justify-between gap-2">' +
+              '<div class="font-bold text-white text-sm">' + shortOppName(gm.opp) + '</div>' +
+              '<div class="flex items-center gap-2 shrink-0">' +
+                '<span class="px-2.5 py-0.5 rounded-full text-xs font-extrabold border ' + badgeCls + '">' + gm.res + ' ' + gm.gf + '–' + gm.ga + '</span>' +
+                '<span class="text-slate-400 text-xs">' + (isExpanded ? '▴' : '▾') + '</span>' +
+              '</div>' +
+            '</div>' +
+            '<div class="text-[11px] text-slate-400 mt-1 flex justify-between">' +
+              '<span>' + (gm.venue || '') + '</span>' +
+              '<span>WV PIM: ' + pim + 'm</span>' +
+            '</div>' +
+          '</div>';
+
+        if (isExpanded) {
+          card += '<div class="p-3.5 bg-slate-950 border-t border-slate-800">' + buildGameBoxScoreHtml(gm) + '</div>';
+        }
+        card += '</div>';
+        return card;
+      }).join('');
+
+      // 2. Desktop Table (>= md)
+      document.getElementById('gameLogBody').innerHTML = games.map(function(gm) {
+        const pim = (gm.pens || []).reduce(function(acc, p) { return acc + Number(p.min || 2); }, 0);
+        const badgeCls = gm.res === 'W' ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/30' :
+                         gm.res === 'L' ? 'bg-rose-500/20 text-rose-300 border-rose-500/30' :
+                                          'bg-amber-500/20 text-amber-300 border-amber-500/30';
+        const isExpanded = expandedGameId === gm.id;
+
+        const mainRow = '<tr onclick="toggleGameInline(\'' + gm.id + '\')" class="' + (isExpanded ? 'bg-blue-950/60' : 'hover:bg-slate-800/60') + ' cursor-pointer transition">' +
+          '<td class="py-2.5 pr-2 whitespace-nowrap font-medium text-slate-200"><span class="mr-1.5 text-slate-400">' + (isExpanded ? '▾' : '▸') + '</span>' + gm.date + ' <span class="text-xs text-slate-400">' + (gm.time || '') + '</span></td>' +
+          '<td class="py-2.5 px-2 font-mono text-xs text-blue-300">' + gm.id + '</td>' +
+          '<td class="py-2.5 px-2 text-xs text-slate-300">' + gm.comp + '</td>' +
+          '<td class="py-2.5 px-2 font-semibold text-white">' + gm.opp + '</td>' +
+          '<td class="py-2.5 px-2 text-xs text-slate-400">' + (gm.venue || '') + '</td>' +
+          '<td class="py-2.5 px-2 text-center text-xs">' + gm.ha + '</td>' +
+          '<td class="py-2.5 px-2 text-center font-bold text-white">' + gm.gf + ' – ' + gm.ga + '</td>' +
+          '<td class="py-2.5 px-2 text-center"><span class="px-2.5 py-0.5 rounded-full text-xs font-bold border ' + badgeCls + '">' + gm.res + '</span></td>' +
+          '<td class="py-2.5 pl-2 text-right text-slate-300">' + pim + ' min (' + (gm.pens || []).length + ')</td>' +
+        '</tr>';
+
+        if (!isExpanded) return mainRow;
+
+        const detailRow = '<tr class="bg-slate-950/95">' +
+          '<td colspan="9" class="p-4 border-l-4 border-l-blue-500">' + buildGameBoxScoreHtml(gm) + '</td>' +
+        '</tr>';
+
+        return mainRow + detailRow;
+      }).join('');
+    }
+
+    function switchTab(tabId) {
+      ['overview', 'leaderboard', 'gamelog'].forEach(function(id) {
+        document.getElementById('tab-' + id).classList.toggle('hidden', id !== tabId);
+        document.getElementById('tabBtn-' + id).className = (id === tabId)
+          ? 'tab-active px-2.5 sm:px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition cursor-pointer text-center'
+          : 'tab-inactive px-2.5 sm:px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition cursor-pointer text-center';
+      });
+    }
+
+    function renderAll() {
+      const games = getFilteredGames();
+      const stats = computeStats(games);
+      renderKPIs(stats);
+      renderOverview(games, stats);
+      renderLeaderboard();
+      renderGameLog(games);
+    }
+
+    // Immediate render + automatic Google Sheet background sync on load
+    renderAll();
+    syncFromGoogleSheet();
+  </script>
+</body>
+</html>
