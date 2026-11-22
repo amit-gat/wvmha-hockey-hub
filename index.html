@@ -280,14 +280,14 @@
       3:  { num: 3,  name: 'Liam Fenn', pos: 'F', missed: ['U13E1294', 'U13Q1628'] },
       4:  { num: 4,  name: 'Mathieu Fong', pos: 'D' },
       5:  { num: 5,  name: 'Tyler Li', pos: 'F' },
-      6:  { num: 6,  name: 'Fraser Akehurst', pos: 'F', missed: ['U13Q1630', 'U13L1604'] },
+      6:  { num: 6,  name: 'Fraser Akehurst', pos: 'F', missed: ['U13Q1630', 'U13L1604', 'U13L1610'] },
       7:  { num: 7,  name: 'Gray Dowling', pos: 'F' },
       8:  { num: 8,  name: 'Harry Utley', pos: 'D', missed: ['U13E1252', 'U13T1029', 'U13Q1628'] },
       11: { num: 11, name: 'Jeffrey Deng', pos: 'F', missed: ['U13E1252'] },
       14: { num: 14, name: 'Hudson Gardiner', pos: 'D', missed: ['U13E1254'] },
       15: { num: 15, name: 'Ryan Eichgruen', pos: 'F' },
       16: { num: 16, name: 'Seth Turnill', pos: 'D' },
-      22: { num: 22, name: 'Neil Gatenyo', pos: 'F' },
+      22: { num: 22, name: 'Neil Gatenyo', pos: 'F', missed: ['U13L1610'] },
       23: { num: 23, name: 'Simon Yao', pos: 'D', missed: ['U13T1029'] },
       27: { num: 27, name: 'Aaron Wu', pos: 'F' }
     };
@@ -300,7 +300,7 @@
     function G(per, time, sc, a1, a2, type) { return { per: per, time: time, sc: sc, a1: a1 || null, a2: a2 || null, type: type || 'EV' }; }
     function P(per, num, inf, min, time) { return { per: per, num: num, inf: inf, min: min || 2, time: time }; }
 
-    // Games stored in this file, one object per game (Sept 10 – Nov 14, 2026). Add games by editing this list.
+    // Games stored in this file, one object per game (Sept 10 – Nov 19, 2026). Add games by editing this list.
     const BASELINE_GAMES = [
       { id: 'U13E1226', date: '2026-09-10', time: '6:45 PM', comp: 'Exhibition', opp: 'North Vancouver MHA (1) U13 A2 Tier 2', venue: 'West Vancouver Ice Arena', ha: 'Home', gf: 4, ga: 2, res: 'W', goalie: 29, enGA: 0, oppPer: [2,0,0],
         goals: [G(1,'10:02',27), G(2,'17:45',27,23), G(2,'13:24',22,23), G(2,'02:49',15)],
@@ -370,7 +370,10 @@
         pens: [P(2,7,'Tripping',2,'14:31'), P(2,5,'Hooking',2,'08:50'), P(3,27,'Tripping',2,'09:13')] },
       { id: 'U13L1604', date: '2026-11-14', time: '4:45 PM', comp: 'League', opp: 'Port Coquitlam MHA (2) U13 A1 Tier 2', venue: 'Port Coquitlam Community Centre - Arena 1 - Jon Baillie', ha: 'Away', gf: 3, ga: 3, res: 'T', goalie: 29, enGA: 0, oppPer: [2,1,0],
         goals: [G(1,'02:00',2,22,8), G(2,'06:36',22,3,4), G(2,'02:00',3,8,4)],
-        pens: [P(2,14,'Tripping',2,'09:34'), P(3,23,'Hooking',2,'17:00'), P(3,7,'Interference',2,'15:07')] }
+        pens: [P(2,14,'Tripping',2,'09:34'), P(3,23,'Hooking',2,'17:00'), P(3,7,'Interference',2,'15:07')] },
+      { id: 'U13L1610', date: '2026-11-19', time: '6:45 PM', comp: 'League', opp: 'North Delta MHA (2) U13 A1 Tier 2 Sun Devils', venue: 'West Vancouver Ice Arena', ha: 'Home', gf: 1, ga: 3, res: 'L', goalie: 29, enGA: 0, oppPer: [0,2,1],
+        goals: [G(1,'14:26',27,5,3)],
+        pens: [P(1,7,'Cross-Checking',2,'07:35'), P(1,3,'Body-Checking',2,'04:47'), P(1,23,'Slashing',2,'00:30'), P(3,3,'Hooking',2,'12:21'), P(3,27,'Tripping',2,'10:18')] }
     ];
 
     let GAMES = BASELINE_GAMES.slice();
