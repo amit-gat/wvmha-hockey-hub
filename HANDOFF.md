@@ -9,7 +9,7 @@ The **WVMHA U13 A1 Hockey Analytics Hub** is a single-file, zero-dependency web 
 1. **Games live in `index.html` (Google Sheet retired):**
 * Each game is one object in the `BASELINE_GAMES` array. The object schema is unchanged.
 * The Google Sheet (`WVMHA U13 A1 Stats Database` / `Games_DB`, including the gviz JSONP sync) is retired. Add a game by editing that array in date order.
-* The file currently holds **23 games** (21 games from Sept 10 – Nov 2, 2026 across Exhibition, Placement, and Fall Classic, plus 2 League games: Nov 12 and Nov 14, 2026).
+* The file currently holds **27 games** (21 games from Sept 10 – Nov 2, 2026 across Exhibition, Placement, and Fall Classic, plus 6 League games from Nov 12 through Nov 29, 2026).
 
 2. **Roster & Data Hygiene Rules:**
 * **Active Roster:** 14 permanent skaters and 2 goaltenders (`#29` Ethan Loe as starter, `#1` William MacPherson as AP goalie).
